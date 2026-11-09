@@ -12,6 +12,7 @@ struct SetupGuideView: View {
     var onComplete: () -> Void
 
     @State private var currentStep = 0
+    @ObservedObject private var scheduler = AlarmScheduler.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -31,8 +32,8 @@ struct SetupGuideView: View {
                 welcomeStep
                     .tag(0)
 
-                // ステップ2: 集中モードの設定
-                focusModeStep
+                // ステップ2: アラームの許可
+                permissionStep
                     .tag(1)
 
                 // ステップ3: 完了
@@ -83,51 +84,61 @@ struct SetupGuideView: View {
         }
     }
 
-    // MARK: - ステップ2: 集中モードの設定
+    // MARK: - ステップ2: アラームの許可
 
-    private var focusModeStep: some View {
+    private var permissionStep: some View {
         VStack(spacing: 20) {
             Spacer()
 
-            Image(systemName: "moon.fill")
+            Image(systemName: "alarm.waves.left.and.right.fill")
                 .font(.system(size: 60))
-                .foregroundColor(.indigo)
+                .foregroundColor(.orange)
 
-            Text("集中モードの設定")
+            Text("アラームの許可")
                 .font(.title)
                 .fontWeight(.bold)
 
-            Text("おやすみモードや集中モード中でも\nアラームが届くように設定してください")
+            Text("アプリを閉じていても、おやすみモードや\nマナーモードでも確実に鳴らすために\nアラームの使用を許可してください")
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
 
-            // 設定手順
-            VStack(alignment: .leading, spacing: 16) {
-                SetupStepRow(number: 1, text: "設定 → 集中モード を開く")
-                SetupStepRow(number: 2, text: "使用中のモードを選択")
-                SetupStepRow(number: 3, text: "「App」→「追加」→「起きまsho」を選択")
-                SetupStepRow(number: 4, text: "または「即時通知を許可」をオン")
-            }
-            .padding()
-            .background(Color(.secondarySystemBackground))
-            .cornerRadius(12)
-            .padding(.horizontal, 20)
-
-            // 設定を開くボタン
-            Button(action: openSettings) {
-                HStack {
-                    Image(systemName: "gear")
-                    Text("設定を開く")
+            if scheduler.isAuthorized {
+                Label("許可されています", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .foregroundColor(.green)
+            } else if scheduler.authorizationState == .denied {
+                // 拒否済みの場合は設定アプリから変更してもらう
+                Button(action: openSettings) {
+                    HStack {
+                        Image(systemName: "gear")
+                        Text("設定で許可する")
+                    }
+                    .font(.headline)
+                    .foregroundColor(.blue)
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.blue.opacity(0.1))
+                    .cornerRadius(12)
                 }
-                .font(.headline)
-                .foregroundColor(.blue)
-                .padding()
-                .frame(maxWidth: .infinity)
-                .background(Color.blue.opacity(0.1))
-                .cornerRadius(12)
+                .padding(.horizontal, 40)
+            } else {
+                Button(action: {
+                    Task { await scheduler.requestAuthorization() }
+                }) {
+                    HStack {
+                        Image(systemName: "alarm")
+                        Text("アラームを許可する")
+                    }
+                    .font(.headline)
+                    .foregroundColor(.blue)
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.blue.opacity(0.1))
+                    .cornerRadius(12)
+                }
+                .padding(.horizontal, 40)
             }
-            .padding(.horizontal, 40)
 
             Spacer()
         }
@@ -150,7 +161,7 @@ struct SetupGuideView: View {
             VStack(spacing: 12) {
                 FeatureRow(icon: "mic.fill", color: .blue, text: "自分の声でモチベーションUP")
                 FeatureRow(icon: "qrcode", color: .orange, text: "QRスキャンで確実に起床")
-                FeatureRow(icon: "bell.badge.fill", color: .red, text: "しつこい通知で二度寝防止")
+                FeatureRow(icon: "bell.badge.fill", color: .red, text: "止めてもまた鳴る、二度寝防止")
             }
             .padding(.horizontal, 40)
 
@@ -179,32 +190,6 @@ struct SetupGuideView: View {
     private func openSettings() {
         if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
-        }
-    }
-}
-
-// MARK: - 設定手順の行
-
-struct SetupStepRow: View {
-    let number: Int
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(Color.blue)
-                    .frame(width: 28, height: 28)
-                Text("\(number)")
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundColor(.white)
-            }
-
-            Text(text)
-                .font(.subheadline)
-
-            Spacer()
         }
     }
 }

@@ -27,7 +27,7 @@
 		4D7D8DD72EF6A8510075D61D /* VoiceRecorderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DD02EF6A8510075D61D /* VoiceRecorderView.swift */; };
 		4D7D8DDC2EF6A8600075D61D /* AlarmStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DD82EF6A8600075D61D /* AlarmStorage.swift */; };
 		4D7D8DDD2EF6A8600075D61D /* AudioManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DD92EF6A8600075D61D /* AudioManager.swift */; };
-		4D7D8DDE2EF6A8600075D61D /* NotificationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DDA2EF6A8600075D61D /* NotificationManager.swift */; };
+		4D7D8DDE2EF6A8600075D61D /* AlarmScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DDA2EF6A8600075D61D /* AlarmScheduler.swift */; };
 		4D7D8DE22EF6F91F0075D61D /* SavedCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DE12EF6F91F0075D61D /* SavedCode.swift */; };
 		4D7D8DE42EF6F9300075D61D /* SavedCodeStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DE32EF6F9300075D61D /* SavedCodeStorage.swift */; };
 		4D7D8DE62EF6F9420075D61D /* SavedCodeListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DE52EF6F9420075D61D /* SavedCodeListView.swift */; };
@@ -78,7 +78,7 @@
 		4D7D8DD02EF6A8510075D61D /* VoiceRecorderView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VoiceRecorderView.swift; sourceTree = "<group>"; };
 		4D7D8DD82EF6A8600075D61D /* AlarmStorage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlarmStorage.swift; sourceTree = "<group>"; };
 		4D7D8DD92EF6A8600075D61D /* AudioManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AudioManager.swift; sourceTree = "<group>"; };
-		4D7D8DDA2EF6A8600075D61D /* NotificationManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NotificationManager.swift; sourceTree = "<group>"; };
+		4D7D8DDA2EF6A8600075D61D /* AlarmScheduler.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlarmScheduler.swift; sourceTree = "<group>"; };
 		4D7D8DDF2EF6A8EA0075D61D /* Info.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		4D7D8DE12EF6F91F0075D61D /* SavedCode.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedCode.swift; sourceTree = "<group>"; };
 		4D7D8DE32EF6F9300075D61D /* SavedCodeStorage.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SavedCodeStorage.swift; sourceTree = "<group>"; };
@@ -210,7 +210,7 @@
 				4D7D8DE32EF6F9300075D61D /* SavedCodeStorage.swift */,
 				4D7D8DD82EF6A8600075D61D /* AlarmStorage.swift */,
 				4D7D8DD92EF6A8600075D61D /* AudioManager.swift */,
-				4D7D8DDA2EF6A8600075D61D /* NotificationManager.swift */,
+				4D7D8DDA2EF6A8600075D61D /* AlarmScheduler.swift */,
 			);
 			path = Managers;
 			sourceTree = "<group>";
@@ -363,7 +363,7 @@
 				4DD2B3272EFC31590046973F /* SavedRecordingListView.swift in Sources */,
 				4DB1B2B3B4B5B6B700000001 /* SetupGuideView.swift in Sources */,
 				4D7D8DD32EF6A8510075D61D /* AlarmRingingView.swift in Sources */,
-				4D7D8DDE2EF6A8600075D61D /* NotificationManager.swift in Sources */,
+				4D7D8DDE2EF6A8600075D61D /* AlarmScheduler.swift in Sources */,
 				4D7D8DD62EF6A8510075D61D /* TimeDisplayView.swift in Sources */,
 				4D7D8DD52EF6A8510075D61D /* MotivationPlaybackView.swift in Sources */,
 				4DD2B3232EFC313D0046973F /* SavedRecording.swift in Sources */,
@@ -455,7 +455,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -512,7 +512,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
@@ -592,7 +592,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.OkimashoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -611,7 +611,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.5;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.OkimashoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";

@@ -42,9 +42,6 @@ class AlarmStorage: ObservableObject {
         ringingAlarmId != nil
     }
 
-    // 設定画面を開いているかどうか（設定中はアラームをスキップ）
-    @Published var isConfiguring = false
-
     private init() {
         loadAlarms()
         // 鳴動状態を復元
@@ -60,14 +57,23 @@ class AlarmStorage: ObservableObject {
         ringingAlarmId = id
     }
 
-    // MARK: - アラーム解除（QRスキャン成功時のみ呼ぶ）
+    // MARK: - アラーム解除（QRスキャン成功時、またはQRなしアラームの停止時に呼ぶ）
     func dismissAlarm() {
-        if let id = ringingAlarmId {
-            NotificationManager.shared.cancelAlarm(id: id.uuidString)
+        guard let id = ringingAlarmId else { return }
+        let alarm = getAlarm(id: id)
+        // 鳴っているものは即座に止める（解除状態にする前に。古い鳴動通知で解除画面が復活しないように）
+        // dismissAlarm は画面操作または App Intent からメインスレッドで呼ばれる
+        MainActor.assumeIsolated {
+            AlarmScheduler.shared.silenceImmediately(appAlarmID: id)
         }
         ringingAlarmId = nil
-        NotificationManager.shared.clearBadge()
         print("アラームを正式に解除しました")
+        // 次回分を予約し直す
+        if let alarm {
+            Task { @MainActor in
+                await AlarmScheduler.shared.didDismiss(alarm)
+            }
+        }
     }
 
     // MARK: - 保存
@@ -143,8 +149,10 @@ class AlarmStorage: ObservableObject {
                     AudioManager.shared.deleteRecording(url: url)
                 }
             }
-            // 通知をキャンセル
-            NotificationManager.shared.cancelAlarm(id: alarm.id.uuidString)
+            // AlarmKit の予約を取り消す
+            Task { @MainActor in
+                await AlarmScheduler.shared.cancel(appAlarmID: alarm.id)
+            }
             // 配列から削除
             alarms.remove(at: index)
         }

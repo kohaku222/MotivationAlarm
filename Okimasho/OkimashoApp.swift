@@ -10,9 +10,8 @@ import AVFoundation
 
 @main
 struct OkimashoApp: App {
-    // 通知マネージャーをアプリ全体で共有
-    @StateObject private var notificationManager = NotificationManager.shared
     @StateObject private var alarmStorage = AlarmStorage.shared
+    @Environment(\.scenePhase) private var scenePhase
 
     // モチベーション再生状態
     @State private var showMotivationPlayback = false
@@ -30,7 +29,6 @@ struct OkimashoApp: App {
         WindowGroup {
             ZStack {
                 ContentView()
-                    .environmentObject(notificationManager)
 
                 // アラーム鳴動画面（フルスクリーンオーバーレイ）
                 // ringingAlarmIdがあればタスクキル後も表示
@@ -88,8 +86,6 @@ struct OkimashoApp: App {
             .animation(.easeInOut, value: alarmStorage.isRinging)
             .animation(.easeInOut, value: showMotivationPlayback)
             .onAppear {
-                // アプリ起動時に通知許可をリクエスト
-                notificationManager.requestAuthorization()
                 // 前回の未解除アラームがあればログ出力
                 if alarmStorage.isRinging {
                     print("アプリ起動: 未解除のアラームがあります")
@@ -106,19 +102,11 @@ struct OkimashoApp: App {
                     showSetupGuide = false
                 }
             }
-            .onReceive(NotificationCenter.default.publisher(for: .alarmTriggered)) { notification in
-                // アラームがトリガーされた時 - 状態を保存
-                print("📲 alarmTriggered通知受信")
-                if let alarmId = notification.userInfo?["alarmId"] as? String,
-                   let uuid = UUID(uuidString: alarmId) {
-                    print("📲 アラームID指定: \(alarmId)")
-                    alarmStorage.triggerAlarm(id: uuid)
-                } else if let firstAlarm = alarmStorage.alarms.first(where: { $0.isEnabled }) {
-                    // フォールバック: 有効な最初のアラームを鳴動
-                    print("📲 フォールバック: \(firstAlarm.id), hasVoice=\(firstAlarm.hasVoiceRecording)")
-                    alarmStorage.triggerAlarm(id: firstAlarm.id)
-                } else {
-                    print("⚠️ 有効なアラームが見つからない")
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                // 前面に来るたびに AlarmKit の予約をアラーム一覧に合わせる
+                guard phase == .active else { return }
+                Task {
+                    await AlarmScheduler.shared.resyncAll()
                 }
             }
         }
@@ -153,9 +141,4 @@ struct OkimashoApp: App {
         recordingToSaveURL = nil
         recordingSaveName = ""
     }
-}
-
-// 通知名の拡張
-extension Notification.Name {
-    static let alarmTriggered = Notification.Name("alarmTriggered")
 }

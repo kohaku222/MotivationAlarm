@@ -8,7 +8,7 @@
 import SwiftUI
 
 struct ContentView: View {
-    @EnvironmentObject var notificationManager: NotificationManager
+    @ObservedObject private var scheduler = AlarmScheduler.shared
     @StateObject private var alarmStorage = AlarmStorage.shared
 
     @State private var showSetAlarm = false
@@ -52,9 +52,19 @@ struct ContentView: View {
                     .padding(.horizontal, 20)
                     .padding(.top, 10)
 
-                // 通知許可の警告（許可されていない場合）
-                if !notificationManager.isAuthorized {
+                // アラーム許可の警告（許可されていない場合）
+                if !scheduler.isAuthorized {
                     notificationWarningView
+                        .padding(.horizontal, 20)
+                        .padding(.top, 10)
+                } else if let message = scheduler.lastErrorMessage {
+                    // 予約エラー（鳴らないおそれがある）
+                    Label(message, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundColor(.red)
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.red.opacity(0.1)))
                         .padding(.horizontal, 20)
                         .padding(.top, 10)
                 }
@@ -227,11 +237,6 @@ struct ContentView: View {
         } message: {
             Text("このアラームからQRコードの設定を解除しますか？\nアラーム解除時にQRスキャンが不要になります。")
         }
-        // 設定画面が開いている間はアラームをスキップ
-        .onChange(of: isAnySheetPresented) { _, isPresented in
-            alarmStorage.isConfiguring = isPresented
-            print("設定画面状態: \(isPresented ? "開いている" : "閉じた")")
-        }
     }
 
     // 編集中アラームの録音URL
@@ -277,13 +282,6 @@ struct ContentView: View {
     }
 
     // いずれかの設定画面が開いているかどうか
-    private var isAnySheetPresented: Bool {
-        showSetAlarm || showEditAlarm || showDirectRecorder ||
-        showRecordingLibrary || showQRScanner ||
-        showVoiceActionSheet || showRecordedActionSheet ||
-        showQRCodeActionSheet
-    }
-
     // MARK: - Views
 
     private var headerView: some View {
@@ -307,7 +305,7 @@ struct ContentView: View {
         HStack {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundColor(.orange)
-            Text("通知が許可されていません")
+            Text("アラームが許可されていません")
                 .font(.caption)
             Spacer()
             Button("設定") {
@@ -383,20 +381,22 @@ struct ContentView: View {
     private func createAlarm(time: Date) {
         let newAlarm = Alarm(time: time)
         alarmStorage.addAlarm(newAlarm)
-        // 通知をスケジュール
-        NotificationManager.shared.scheduleAlarm(for: newAlarm)
+        reschedule(id: newAlarm.id)
         showSetAlarm = false
     }
 
     private func toggleAlarm(id: UUID) {
         alarmStorage.updateAlarm(id: id) { alarm in
             alarm.isEnabled.toggle()
+        }
+        reschedule(id: id)
+    }
 
-            if alarm.isEnabled {
-                NotificationManager.shared.scheduleAlarm(for: alarm)
-            } else {
-                NotificationManager.shared.cancelAlarm(id: alarm.id.uuidString)
-            }
+    /// AlarmKit の予約をアラームの最新状態に合わせる（無効なら取り消し）
+    private func reschedule(id: UUID) {
+        guard let alarm = alarmStorage.getAlarm(id: id) else { return }
+        Task {
+            await AlarmScheduler.shared.schedule(alarm)
         }
     }
 
@@ -434,10 +434,7 @@ struct ContentView: View {
         alarmStorage.updateAlarm(id: id) { alarm in
             alarm.time = newTime
         }
-        // 通知を再スケジュール
-        if let alarm = alarmStorage.getAlarm(id: id), alarm.isEnabled {
-            NotificationManager.shared.scheduleAlarm(for: alarm)
-        }
+        reschedule(id: id)
         showEditAlarm = false
         editingAlarmId = nil
     }
@@ -599,5 +596,4 @@ struct EditAlarmView: View {
 
 #Preview {
     ContentView()
-        .environmentObject(NotificationManager.shared)
 }
