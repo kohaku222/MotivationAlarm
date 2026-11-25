@@ -37,6 +37,15 @@ class AlarmStorage: ObservableObject {
         return alarms.first { $0.id == id }
     }
 
+    /// 指定したコードで解除するアラーム（オフのものも含む）
+    func alarmsUsing(code: String) -> [Alarm] {
+        Self.alarms(in: alarms, using: code)
+    }
+
+    static func alarms(in alarms: [Alarm], using code: String) -> [Alarm] {
+        alarms.filter { $0.qrCode == code }
+    }
+
     // 鳴動状態かどうか（後方互換性のため）
     var isRinging: Bool {
         ringingAlarmId != nil

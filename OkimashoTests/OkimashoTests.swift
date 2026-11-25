@@ -10,27 +10,31 @@ import XCTest
 
 final class OkimashoTests: XCTestCase {
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    // MARK: - 保存済みコードの使用中判定
+
+    func testAlarmsUsingCodeReturnsOnlyMatchingAlarms() {
+        let a = Alarm(time: Date(), qrCode: "fridge")
+        let b = Alarm(time: Date(), qrCode: "door")
+        let c = Alarm(time: Date(), qrCode: "fridge")
+        let d = Alarm(time: Date(), qrCode: nil)
+
+        let result = AlarmStorage.alarms(in: [a, b, c, d], using: "fridge")
+
+        XCTAssertEqual(result.map(\.id), [a.id, c.id])
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    func testAlarmsUsingCodeIncludesDisabledAlarms() {
+        // オフのアラームも、オンに戻せば同じQRで解除するので「使用中」扱い
+        let a = Alarm(time: Date(), isEnabled: false, qrCode: "fridge")
+
+        let result = AlarmStorage.alarms(in: [a], using: "fridge")
+
+        XCTAssertEqual(result.map(\.id), [a.id])
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
-    }
+    func testAlarmsUsingCodeReturnsEmptyWhenUnused() {
+        let a = Alarm(time: Date(), qrCode: "door")
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
-        }
+        XCTAssertTrue(AlarmStorage.alarms(in: [a], using: "fridge").isEmpty)
     }
-
 }

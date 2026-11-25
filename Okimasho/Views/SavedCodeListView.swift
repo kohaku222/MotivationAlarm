@@ -10,6 +10,7 @@ import SwiftUI
 struct SavedCodeListView: View {
     @Environment(\.dismiss) var dismiss
     @StateObject private var codeStorage = SavedCodeStorage.shared
+    @ObservedObject private var alarmStorage = AlarmStorage.shared
 
     var onSelect: (String) -> Void  // 選択時にコード値を返す
 
@@ -21,6 +22,7 @@ struct SavedCodeListView: View {
     @State private var editingCode: SavedCode?
     @State private var showDeleteConfirm = false
     @State private var codeToDelete: SavedCode?
+    @State private var undeletableMessage: String?
 
     var body: some View {
         NavigationView {
@@ -32,8 +34,10 @@ struct SavedCodeListView: View {
                     // コード一覧
                     List {
                         ForEach(codeStorage.savedCodes) { savedCode in
+                            let usingAlarms = alarmStorage.alarmsUsing(code: savedCode.code)
                             SavedCodeRow(
                                 savedCode: savedCode,
+                                usedAlarmTimes: usingAlarms.map(\.timeString),
                                 onSelect: {
                                     onSelect(savedCode.code)
                                     dismiss()
@@ -43,8 +47,13 @@ struct SavedCodeListView: View {
                                     newCodeName = savedCode.name
                                 },
                                 onDelete: {
-                                    codeToDelete = savedCode
-                                    showDeleteConfirm = true
+                                    if usingAlarms.isEmpty {
+                                        codeToDelete = savedCode
+                                        showDeleteConfirm = true
+                                    } else {
+                                        let times = usingAlarms.map(\.timeString).joined(separator: "、")
+                                        undeletableMessage = "「\(savedCode.name)」は \(times) のアラームで使用中です。先にそのアラームのQR設定を外してください。"
+                                    }
                                 }
                             )
                         }
@@ -120,6 +129,14 @@ struct SavedCodeListView: View {
             } message: {
                 Text("「\(codeToDelete?.name ?? "")」を削除しますか？")
             }
+            .alert("削除できません", isPresented: Binding(
+                get: { undeletableMessage != nil },
+                set: { if !$0 { undeletableMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(undeletableMessage ?? "")
+            }
         }
     }
 
@@ -162,6 +179,7 @@ struct SavedCodeListView: View {
 
 struct SavedCodeRow: View {
     let savedCode: SavedCode
+    var usedAlarmTimes: [String] = []
     var onSelect: () -> Void
     var onEdit: () -> Void
     var onDelete: () -> Void
@@ -197,6 +215,12 @@ struct SavedCodeRow: View {
                     Text(savedCode.createdAtString)
                         .font(.caption)
                         .foregroundColor(.secondary)
+                }
+
+                if !usedAlarmTimes.isEmpty {
+                    Label("使用中: \(usedAlarmTimes.joined(separator: "、"))", systemImage: "alarm")
+                        .font(.caption)
+                        .foregroundColor(.orange)
                 }
             }
 
