@@ -15,6 +15,7 @@ struct AlarmRingingView: View {
 
     @State private var isAnimating = false
     @State private var showScanner = false
+    @State private var showEscape = false
 
     // 共有アラーム音プレーヤー
     @ObservedObject private var soundPlayer = AlarmSoundPlayer.shared
@@ -56,6 +57,9 @@ struct AlarmRingingView: View {
                         Button(action: {
                             soundPlayer.pauseAlarm()
                             showScanner = true
+                            Task {
+                                await AlarmScheduler.shared.holdOff(appAlarmID: alarm.id, for: AlarmScheduler.scanTimeLimit)
+                            }
                         }) {
                             HStack {
                                 Image(systemName: "qrcode.viewfinder")
@@ -70,6 +74,12 @@ struct AlarmRingingView: View {
                             .cornerRadius(16)
                         }
                         .padding(.horizontal, 40)
+
+                        Button("QRが手元にない（緊急脱出）") {
+                            showEscape = true
+                        }
+                        .font(.footnote)
+                        .foregroundColor(.secondary)
                     }
                 } else {
                     // QRコードが登録されていない場合は直接停止
@@ -109,12 +119,192 @@ struct AlarmRingingView: View {
             CodeScannerView(
                 isSetup: false,
                 registeredCode: alarm.qrCode,
-                timeLimit: 30
+                timeLimit: AlarmScheduler.scanTimeLimit
             ) { code, _ in
                 if code == alarm.qrCode {
                     soundPlayer.stopAlarm()
                     onStop()
                 }
+            }
+        }
+        // fullScreenCover だと下の画面の onDisappear が呼ばれて音が止まるので sheet にする
+        .sheet(isPresented: $showEscape) {
+            EmergencyEscapeView(alarm: alarm) {
+                soundPlayer.stopAlarm()
+                onStop()
+            }
+            .interactiveDismissDisabled()
+        }
+    }
+}
+
+// MARK: - 緊急脱出
+
+/// 緊急脱出で入力させるランダムな文字列
+struct EscapeCode {
+    /// 文字数（入力に90秒ほどかかる量。実機で調整する）
+    static let length = 60
+    /// 使う文字（見間違えやすい 0 o 1 l i は除く）
+    static let characters = Array("abcdefghjkmnpqrstuvwxyz23456789")
+
+    let text: String
+
+    static func random() -> EscapeCode {
+        EscapeCode(text: String((0..<length).map { _ in characters.randomElement()! }))
+    }
+
+    /// 5文字ごとに区切った表示用の文字列
+    var grouped: String {
+        stride(from: 0, to: text.count, by: 5).map { start in
+            let from = text.index(text.startIndex, offsetBy: start)
+            let to = text.index(from, offsetBy: 5, limitedBy: text.endIndex) ?? text.endIndex
+            return String(text[from..<to])
+        }.joined(separator: " ")
+    }
+
+    /// 入力を比較用にそろえる（空白・改行を除いて小文字に）
+    static func normalize(_ input: String) -> String {
+        String(input.lowercased().filter { !$0.isWhitespace })
+    }
+
+    /// 先頭から何文字目まで正しく入力できているか
+    func correctPrefixCount(_ input: String) -> Int {
+        zip(Self.normalize(input), text).prefix { $0 == $1 }.count
+    }
+
+    func hasMistake(_ input: String) -> Bool {
+        let normalized = Self.normalize(input)
+        return correctPrefixCount(input) < min(normalized.count, text.count) || normalized.count > text.count
+    }
+
+    func isComplete(_ input: String) -> Bool {
+        Self.normalize(input) == text
+    }
+}
+
+/// QR が手元にないときに、長いランダム文字列を入力して止める画面。
+/// 入力中は録音（なければアラーム音）を鳴らし続ける。
+struct EmergencyEscapeView: View {
+    let alarm: Alarm
+    var onEscape: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var soundPlayer = AlarmSoundPlayer.shared
+
+    @State private var code = EscapeCode.random()
+    @State private var input = ""
+    @State private var remainingTime = AlarmScheduler.escapeTimeLimit
+    @State private var countdownTimer: Timer?
+    @State private var isCompleted = false
+    @FocusState private var isFocused: Bool
+
+    private var limit: TimeInterval { AlarmScheduler.escapeTimeLimit }
+    private var correctCount: Int { code.correctPrefixCount(input) }
+
+    /// 再生できる録音があればその URL
+    private var voiceURL: URL? {
+        guard let url = alarm.voiceRecordingURL,
+              FileManager.default.fileExists(atPath: url.path) else { return nil }
+        return url
+    }
+
+    var body: some View {
+        VStack(spacing: 20) {
+            // 制限時間バー
+            VStack(spacing: 4) {
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Rectangle().fill(Color.gray.opacity(0.3)).frame(height: 4)
+                        Rectangle()
+                            .fill(remainingTime > 30 ? Color.orange : Color.red)
+                            .frame(width: geometry.size.width * (remainingTime / limit), height: 4)
+                            .animation(.linear(duration: 0.1), value: remainingTime)
+                    }
+                }
+                .frame(height: 4)
+                Text("残り \(Int(remainingTime))秒")
+                    .font(.caption)
+                    .foregroundColor(remainingTime > 30 ? .secondary : .red)
+            }
+
+            HStack {
+                Button("やめる") { dismiss() }
+                Spacer()
+            }
+
+            Text("緊急脱出")
+                .font(.title.bold())
+            Text("下の文字を入力すると止まります（空白は入力しなくてOK）")
+                .font(.subheadline)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+
+            Text(code.grouped)
+                .font(.system(.title3, design: .monospaced))
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .background(Color.gray.opacity(0.1))
+                .cornerRadius(12)
+                .textSelection(.disabled)
+
+            TextField("ここに入力", text: $input, axis: .vertical)
+                .font(.system(.body, design: .monospaced))
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+                .focused($isFocused)
+                .padding()
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12)
+                        .stroke(code.hasMistake(input) ? Color.red : Color.gray.opacity(0.4), lineWidth: 2)
+                )
+
+            HStack {
+                Text("\(correctCount) / \(EscapeCode.length) 文字")
+                    .font(.headline)
+                Spacer()
+                if code.hasMistake(input) {
+                    Text("間違いがあります")
+                        .font(.subheadline)
+                        .foregroundColor(.red)
+                }
+            }
+
+            Spacer()
+        }
+        .padding()
+        .onChange(of: input) { _, newValue in
+            guard !isCompleted, code.isComplete(newValue) else { return }
+            isCompleted = true
+            print("🚪 緊急脱出: 入力完了")
+            countdownTimer?.invalidate()
+            onEscape()
+            dismiss()
+        }
+        .onAppear {
+            print("🚪 緊急脱出: 開始（録音=\(voiceURL?.lastPathComponent ?? "なし")）")
+            soundPlayer.switchSound(to: voiceURL)
+            isFocused = true
+            Task {
+                await AlarmScheduler.shared.holdOff(appAlarmID: alarm.id, for: limit)
+            }
+            countdownTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
+                if remainingTime > 0 {
+                    remainingTime -= 1
+                } else {
+                    print("🚪 緊急脱出: 時間切れ")
+                    countdownTimer?.invalidate()
+                    dismiss()
+                }
+            }
+        }
+        .onDisappear {
+            countdownTimer?.invalidate()
+            countdownTimer = nil
+            if !isCompleted {
+                // やめた・時間切れ → アラーム音に戻す
+                soundPlayer.switchSound(to: nil)
             }
         }
     }

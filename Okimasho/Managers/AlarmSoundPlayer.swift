@@ -17,9 +17,51 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
 
     private var audioPlayer: AVAudioPlayer?
     private var vibrationTimer: Timer?
+    /// QR 読み取り中など、意図して一時停止しているか
+    private var isPaused = false
 
     private override init() {
         super.init()
+        // 音声入力・電話などで音が途切れたら、終わったあとに自動で再開する
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleInterruption),
+            name: AVAudioSession.interruptionNotification,
+            object: nil
+        )
+    }
+
+    @objc private func handleInterruption(_ notification: Notification) {
+        guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended else {
+            print("⏸ 音声が中断されました")
+            return
+        }
+        guard isPlaying, !isPaused else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        audioPlayer?.play()
+        print("▶️ 中断が終わったので再生を再開")
+    }
+
+    // MARK: - 音の切り替え（緊急脱出中に録音を流す）
+
+    /// 鳴っている音を別のファイルのループ再生に切り替える。url が nil ならアラーム音に戻す。
+    /// 読み込めなければ今の音を鳴らし続ける。
+    func switchSound(to url: URL?) {
+        guard isPlaying else { return }
+        guard let target = url ?? Bundle.main.url(forResource: "alarm", withExtension: "caf") else { return }
+        do {
+            let player = try AVAudioPlayer(contentsOf: target)
+            player.numberOfLoops = -1
+            player.volume = 1.0
+            audioPlayer?.stop()
+            audioPlayer = player
+            isPaused = false
+            player.play()
+            print("🔁 音を切り替え: \(target.lastPathComponent)")
+        } catch {
+            print("⚠️ 音の切り替えに失敗（今の音を続ける）: \(error.localizedDescription)")
+        }
     }
 
     // MARK: - 再生開始（即座に）
@@ -70,6 +112,7 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
     // MARK: - 一時停止（QRスキャン中）
 
     func pauseAlarm() {
+        isPaused = true
         audioPlayer?.pause()
         vibrationTimer?.invalidate()
         vibrationTimer = nil
@@ -81,6 +124,7 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
 
     func resumeAlarm() {
         guard isPlaying else { return }
+        isPaused = false
         VolumeManager.shared.startForceMaxVolume()
         audioPlayer?.play()
         startVibration()
@@ -101,6 +145,7 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
         VolumeManager.shared.stopForceMaxVolume(restoreVolume: true)
 
         isPlaying = false
+        isPaused = false
 
         // 明示的に指定された場合のみセッションを非アクティブに
         // （モチベーション再生に移行する場合はセッションを維持する必要がある）

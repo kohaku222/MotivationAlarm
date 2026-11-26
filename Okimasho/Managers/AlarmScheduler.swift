@@ -36,15 +36,21 @@ final class AlarmScheduler: ObservableObject {
     // MARK: 設定値（実機での確認結果に合わせて調整する）
 
     /// 追いかけアラームの件数
-    static let followUpCount = 10
+    nonisolated static let followUpCount = 10
     /// 追いかけアラームの間隔（秒）
-    static let followUpInterval: TimeInterval = 3 * 60
+    nonisolated static let followUpInterval: TimeInterval = 3 * 60
     /// 解除せずに止めたとき、もう一度鳴らすまでの時間（秒）
     static let reRingDelay: TimeInterval = 60
     /// 最後のアラームが鳴り始めてから「鳴動時間帯」とみなす猶予（秒）
     static let windowGrace: TimeInterval = 5 * 60
     /// 解除直後に届いた古い「鳴動中」通知を無視する時間（秒）
     static let dismissGrace: TimeInterval = 10
+    /// QR 読み取り画面の制限時間（秒）。この間はアプリ内の音を止める
+    static let scanTimeLimit: TimeInterval = 30
+    /// 緊急脱出画面の制限時間（秒）
+    static let escapeTimeLimit: TimeInterval = 180
+    /// 解除作業の制限時間が切れてから AlarmKit が鳴り始めるまでの余裕（秒）
+    static let holdOffMargin: TimeInterval = 10
     /// アラーム音（バンドル内のファイル名）
     static let soundName = "alarm.caf"
 
@@ -125,6 +131,19 @@ final class AlarmScheduler: ObservableObject {
         for id in records[appAlarmID]?.followUpIDs ?? [] {
             try? manager.cancel(id: id)
         }
+    }
+
+    /// 解除作業（QR 読み取り・緊急脱出）を始めたとき。
+    /// 作業中に AlarmKit の追いかけ・鳴らし直しが割り込まないよう、制限時間の後ろへずらす。
+    /// 作業中にアプリを閉じられても、制限時間が切れればまた鳴る。
+    func holdOff(appAlarmID: UUID, for duration: TimeInterval) async {
+        let until = Date().addingTimeInterval(duration + Self.holdOffMargin)
+        await serialized { await self.holdOffNow(appAlarmID: appAlarmID, until: until) }
+    }
+
+    /// 後ろ倒し後の追いかけの予定時刻（until から追いかけの間隔で followUpCount 件）
+    nonisolated static func holdOffDates(until: Date) -> [Date] {
+        (0..<followUpCount).map { until.addingTimeInterval(Double($0) * followUpInterval) }
     }
 
     /// アプリが前面に来たときに、予約状態をアプリのアラーム一覧に合わせる
@@ -240,6 +259,33 @@ final class AlarmScheduler: ObservableObject {
             try? manager.cancel(id: id)
         }
         records[appAlarmID] = nil
+    }
+
+    private func holdOffNow(appAlarmID: UUID, until: Date) async {
+        guard let alarm = AlarmStorage.shared.getAlarm(id: appAlarmID) else {
+            log("⚠️ 後ろ倒し: 対応するアラームが見つかりません \(appAlarmID)")
+            return
+        }
+        // 鳴っているものを止め、予約済みの追いかけ・鳴らし直しを取り消す（本アラームの毎日の予約は残す）
+        try? manager.stop(id: appAlarmID)
+        var record = records[appAlarmID] ?? Record(windowStart: Date())
+        for id in record.followUpIDs {
+            try? manager.cancel(id: id)
+        }
+        record.followUpIDs = []
+        records[appAlarmID] = record
+
+        for date in Self.holdOffDates(until: until) {
+            let id = UUID()
+            guard await scheduleKitAlarm(id: id, schedule: .fixed(date), for: alarm) else {
+                lastErrorMessage = "解除作業後のアラームを予約できませんでした"
+                break
+            }
+            record.followUpIDs.append(id)
+            record.windowEnd = date
+            records[appAlarmID] = record
+        }
+        log("解除作業中のため後ろ倒し: 次=\(until.formatted(date: .omitted, time: .standard)) 件数=\(record.followUpIDs.count)")
     }
 
     private func scheduleReRingNow(for alarm: Alarm) async {
