@@ -27,22 +27,19 @@ struct AlarmCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // 上部: 時刻・くり返し と オン／オフ
+            // 上部: 時刻・くり返し と オン／オフ（カードのどこをタップしても編集画面が開く）
             HStack(alignment: .center) {
-                Button(action: onEditTime) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(alarm.timeString)
-                            .font(.system(size: 44, weight: alarm.isEnabled ? .medium : .light, design: .rounded))
-                            .monospacedDigit()
-                            .foregroundColor(alarm.isEnabled ? .primary : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(alarm.timeString)
+                        .font(.system(size: 44, weight: alarm.isEnabled ? .medium : .light, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundColor(alarm.isEnabled ? .primary : .secondary)
 
-                        Text(subtitle)
-                            .font(.subheadline)
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                    }
+                    Text(subtitle)
+                        .font(.subheadline)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
                 }
-                .buttonStyle(.plain)
 
                 Spacer()
 
@@ -121,6 +118,10 @@ struct AlarmCardView: View {
         )
         .opacity(alarm.isEnabled ? 1 : 0.6)
         .animation(.easeInOut(duration: 0.2), value: alarm.isEnabled)
+        // ボタン・スイッチ以外の部分をタップしたら編集（中のボタンは自分の動作が優先される）
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .onTapGesture(perform: onEditTime)
+        .accessibilityAction(named: Text("編集"), onEditTime)
     }
 
     // MARK: - 部品

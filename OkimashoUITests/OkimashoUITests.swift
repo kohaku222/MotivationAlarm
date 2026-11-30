@@ -9,33 +9,50 @@ import XCTest
 
 final class OkimashoUITests: XCTestCase {
 
+    private var app: XCUIApplication!
+
     override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
-
-        // In UI tests it is usually best to stop immediately when a failure occurs.
         continueAfterFailure = false
-
-        // In UI tests it’s important to set the initial state - such as interface orientation - required for your tests before they run. The setUp method is a good place to do this.
-    }
-
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
-    }
-
-    func testExample() throws {
-        // UI tests must launch the application that they test.
-        let app = XCUIApplication()
+        app = XCUIApplication()
+        // 初回の案内を飛ばす（前のテストで作ったアラームは残るので、要素は firstMatch で探す）
+        app.launchArguments += ["-hasCompletedSetup", "YES"]
         app.launch()
-
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
+        allowAlarmsIfAsked()
     }
 
-    func testLaunchPerformance() throws {
-        if #available(macOS 10.15, iOS 13.0, tvOS 13.0, watchOS 7.0, *) {
-            // This measures how long it takes to launch your application.
-            measure(metrics: [XCTApplicationLaunchMetric()]) {
-                XCUIApplication().launch()
-            }
+    /// アラームの許可ダイアログが出ていたら「許可」を押す
+    private func allowAlarmsIfAsked() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = springboard.buttons["許可"]
+        if allow.waitForExistence(timeout: 3) {
+            allow.tap()
         }
+    }
+
+    /// アラームを1つ作る（今の時刻・毎日）
+    private func addAlarm() {
+        app.buttons["アラームを追加"].tap()
+        app.buttons["保存"].tap()
+        XCTAssertTrue(app.staticTexts["毎日"].firstMatch.waitForExistence(timeout: 3))
+    }
+
+    private var editorTitle: XCUIElement { app.navigationBars["アラームを編集"] }
+
+    func testTappingCardBodyOpensEditor() {
+        addAlarm()
+
+        // 時刻以外（くり返しの表示）をタップしても編集画面が開く
+        app.staticTexts["毎日"].firstMatch.tap()
+
+        XCTAssertTrue(editorTitle.waitForExistence(timeout: 3))
+    }
+
+    func testTogglingSwitchDoesNotOpenEditor() {
+        addAlarm()
+
+        app.switches.firstMatch.tap()
+
+        XCTAssertTrue(app.staticTexts["オフ（鳴りません）"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(editorTitle.exists)
     }
 }

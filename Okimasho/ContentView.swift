@@ -441,6 +441,7 @@ struct ContentView: View {
                     .foregroundColor(.white)
             }
         }
+        .accessibilityLabel("アラームを追加")
     }
 
     // MARK: - Computed Properties
