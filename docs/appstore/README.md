@@ -7,19 +7,19 @@
 | `support.md` | サポートページ（Web に公開して URL を使う） |
 | `review-notes.md` | 審査メモ（英語の文面と日本語訳） |
 | `review-test-qr.png` | 審査用のテスト QR（`OKIMASHO-REVIEW-TEST`）。審査メモに添付する |
-| `screenshots/iphone-6.9/` | iPhone 6.9インチ用（1320×2868）6枚 |
+| `screenshots/iphone-6.3/` | iPhone 6.3インチ用（1206×2622）6枚。App Store Connect の「Dynamic Island搭載iPhone（中型ディスプレイ）」に入れる |
 | `screenshots/ipad-13/` | iPad 13インチ用（2064×2752）6枚 |
 
-決めたこと（2026-11-30）: iPhone と iPad の両方に対応、カテゴリはライフスタイル、最初は EU を外す、アイコンは今の手描きのまま（アップデートでいつでも変えられる）。
+決めたこと（2026-11-30）: iPhone と iPad の両方に対応、カテゴリはライフスタイル、最初は EU と中国本土を外す、アイコンは今の手描きのまま（アップデートでいつでも変えられる）。
 
 ## 申請の手順
 
 1. **公開前に埋める**: `［ ］` の部分（すべて記入済み）
 2. **プライバシーポリシーとサポートページを Web に公開**（公開済み: Notion の Web 公開。URL は metadata.md）
 3. **App Store Connect でアプリを作る**: マイ App →「＋」→ 新規 App（プラットフォーム iOS、名前、言語は日本語、Bundle ID `com.shoike.Okimasho`、SKU `okimasho-ios`）
-4. **掲載情報を入れる**: `metadata.md` の内容、スクショ（iPhone 6.9インチと iPad 13インチ）、プライバシーポリシー URL
+4. **掲載情報を入れる**: `metadata.md` の内容、スクショ（iPhone 6.3インチと iPad 13インチ）、プライバシーポリシー URL
 5. **App のプライバシー**: 「データを収集しない」
-6. **価格と配信状況**: 無料、EU 27か国を外す
+6. **価格と配信状況**: 無料、EU 27か国と中国本土を外す
 7. **年齢制限**: 質問にすべて「なし」→ 4+
 8. **ビルドをアップロード**: Xcode で実行先を「Any iOS Device」にして Product → Archive → Distribute App → App Store Connect
 9. **TestFlight**: 内部テストで自分の iPhone・iPad に入れて最終確認（審査なし）
@@ -32,13 +32,13 @@ UI テスト `AppStoreScreenshots`（`OkimashoUITests/OkimashoUITests.swift`）�
 ```sh
 SP=/tmp/okimasho-shots  # 作業用の一時フォルダ
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
-# iPhone 17 Pro Max（6.9インチ）と iPad Pro 13-inch で撮る。端末名は xcrun simctl list devices で確認
+# iPhone 17 Pro（6.3インチ。App Store Connect が求めるサイズ）と iPad Pro 13-inch で撮る。端末名は xcrun simctl list devices で確認
 TEST_RUNNER_OKIMASHO_SCREENSHOTS=1 xcodebuild test -project Okimasho.xcodeproj -scheme Okimasho \
-  -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' -parallel-testing-enabled NO \
+  -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO \
   -only-testing:OkimashoUITests/AppStoreScreenshots -resultBundlePath $SP/iphone.xcresult
 xcrun xcresulttool export attachments --path $SP/iphone.xcresult --output-path $SP/raw_iphone
 # manifest.json の名前（1_home など）に合わせて PNG の名前を変えてから、見出しを付ける
-uv run --with pillow python scripts/appstore/compose_screenshots.py $SP/raw_iphone docs/appstore/screenshots/iphone-6.9
+uv run --with pillow python scripts/appstore/compose_screenshots.py $SP/raw_iphone docs/appstore/screenshots/iphone-6.3
 ```
 
 見出しの文言は `scripts/appstore/compose_screenshots.py` の `SHOTS` で変える。テスト QR は `scripts/appstore/make_review_qr.py` で作り直せる。
