@@ -14,6 +14,10 @@ enum AppSettings {
     static let graceSecondsKey = "graceSeconds"
 
     static let defaultLockLeadMinutes = 60
+
+    /// 公開しているプライバシーポリシーとサポートページ（docs/appstore/ の内容を Notion で Web 公開したもの）
+    static let privacyPolicyURL = URL(string: "https://towering-trillium-a8b.notion.site/sho-42884dd756c7812eb80ccbb7cc8c1965")!
+    static let supportURL = URL(string: "https://towering-trillium-a8b.notion.site/sho-42884dd756c781c99298d1a9b7da52a1")!
     static let defaultGraceSeconds = 60
 
     /// 起床前ロックの選択肢（分。0 はオフ）
@@ -135,6 +139,12 @@ struct SettingsView: View {
                 }
 
                 Section {
+                    Link(destination: AppSettings.supportURL) {
+                        Label("サポート・お問い合わせ", systemImage: "envelope")
+                    }
+                    Link(destination: AppSettings.privacyPolicyURL) {
+                        Label("プライバシーポリシー", systemImage: "hand.raised")
+                    }
                     LabeledContent("バージョン", value: appVersion)
                 } header: {
                     Text("このアプリについて")

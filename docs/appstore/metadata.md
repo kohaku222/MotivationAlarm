@@ -17,8 +17,8 @@ App Store Connect の「App 情報」「バージョン情報」にそのまま�
 | Bundle ID | com.shoike.Okimasho |
 | SKU | okimasho-ios |
 | 著作権 | © 2026 SHO IKEDA |
-| プライバシーポリシー URL | ［privacy-policy.md を公開した URL］ |
-| サポート URL | ［support.md を公開した URL］ |
+| プライバシーポリシー URL | https://towering-trillium-a8b.notion.site/sho-42884dd756c7812eb80ccbb7cc8c1965 |
+| サポート URL | https://towering-trillium-a8b.notion.site/sho-42884dd756c781c99298d1a9b7da52a1 |
 
 ## プロモーション用テキスト（170文字まで。審査なしでいつでも変えられる）
 
