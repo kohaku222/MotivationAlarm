@@ -63,11 +63,22 @@ class AlarmStorage: ObservableObject {
     private init() {
         loadAlarms()
         // 鳴動状態を復元
-        if let idString = UserDefaults.standard.string(forKey: ringingKey),
-           let id = UUID(uuidString: idString) {
+        let saved = UserDefaults.standard.string(forKey: ringingKey)
+        if let id = Self.restoredRingingID(saved: saved, alarms: alarms) {
             ringingAlarmId = id
-            print("前回のアラームが未解除です: \(idString)")
+            print("前回のアラームが未解除です: \(id.uuidString)")
+        } else if saved != nil {
+            // 鳴動中の記録が残っていたが、そのアラームはもうない
+            UserDefaults.standard.removeObject(forKey: ringingKey)
+            print("⚠️ 存在しないアラームの鳴動記録を消しました: \(saved ?? "")")
         }
+    }
+
+    /// 保存されていた鳴動中のアラーム ID。そのアラームがまだあるときだけ復元する
+    static func restoredRingingID(saved: String?, alarms: [Alarm]) -> UUID? {
+        guard let saved, let id = UUID(uuidString: saved),
+              alarms.contains(where: { $0.id == id }) else { return nil }
+        return id
     }
 
     // MARK: - アラーム発火

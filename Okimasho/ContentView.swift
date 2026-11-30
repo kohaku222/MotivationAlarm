@@ -161,6 +161,8 @@ struct ContentView: View {
 
                 Spacer()
             }
+            // iPad で横に広がりすぎないよう、読みやすい幅で中央に置く
+            .frame(maxWidth: 640)
 
             // 追加ボタン（常に表示）
             VStack {

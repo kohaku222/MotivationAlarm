@@ -38,6 +38,17 @@ final class OkimashoTests: XCTestCase {
         XCTAssertTrue(AlarmStorage.alarms(in: [a], using: "fridge").isEmpty)
     }
 
+    // MARK: - 鳴動中の記録の復元
+
+    func testRestoredRingingIDIsKeptOnlyIfAlarmStillExists() {
+        let a = Alarm(time: Date())
+        XCTAssertEqual(AlarmStorage.restoredRingingID(saved: a.id.uuidString, alarms: [a]), a.id)
+        // 削除されたアラームを指していたら復元しない（設定が「ロック中」のまま固まるのを防ぐ）
+        XCTAssertNil(AlarmStorage.restoredRingingID(saved: UUID().uuidString, alarms: [a]))
+        XCTAssertNil(AlarmStorage.restoredRingingID(saved: nil, alarms: [a]))
+        XCTAssertNil(AlarmStorage.restoredRingingID(saved: "broken", alarms: [a]))
+    }
+
     // MARK: - 使用中の録音
 
     func testAlarmsUsingRecordingMatchesByFileName() {

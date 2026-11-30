@@ -22,7 +22,10 @@ struct AlarmRingingView: View {
 
     var body: some View {
         ZStack {
-            // 背景（パルスアニメーション）
+            // 背景。下のアラーム一覧が透けないよう、不透明な地の上に赤を重ねる
+            Color(.systemBackground)
+                .ignoresSafeArea()
+            // パルスアニメーション
             Color.red
                 .opacity(isAnimating ? 0.3 : 0.1)
                 .ignoresSafeArea()

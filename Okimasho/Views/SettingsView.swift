@@ -140,6 +140,9 @@ struct SettingsView: View {
                     Text("このアプリについて")
                 }
             }
+            // iPad で横に広がりすぎないよう、読みやすい幅で中央に置く
+            .frame(maxWidth: 640)
+            .frame(maxWidth: .infinity)
             }
             .navigationTitle("設定")
         }
