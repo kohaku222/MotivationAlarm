@@ -74,4 +74,117 @@ final class OkimashoTests: XCTestCase {
         XCTAssertEqual(dates.first, until)
         XCTAssertEqual(dates[1].timeIntervalSince(dates[0]), AlarmScheduler.followUpInterval)
     }
+
+    // MARK: - 曜日・くり返し
+
+    /// 日本時間の固定カレンダー（テストの結果がタイムゾーンで変わらないように）
+    private var calendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        return calendar
+    }
+
+    private func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int, _ minute: Int) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    /// 指定した時刻に鳴るアラーム
+    private func alarm(hour: Int, minute: Int, weekdays: Set<Int>, isEnabled: Bool = true) -> Alarm {
+        Alarm(time: date(2026, 1, 1, hour, minute), isEnabled: isEnabled, weekdays: weekdays)
+    }
+
+    // 2026-11-30 は月曜日
+    func testNextFireDateEveryDayIsTodayIfTimeIsAhead() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        XCTAssertEqual(a.nextFireDate(after: date(2026, 11, 30, 6, 0), calendar: calendar), date(2026, 11, 30, 7, 0))
+    }
+
+    func testNextFireDateEveryDayIsTomorrowIfTimeHasPassed() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        XCTAssertEqual(a.nextFireDate(after: date(2026, 11, 30, 7, 0), calendar: calendar), date(2026, 12, 1, 7, 0))
+    }
+
+    func testNextFireDateSkipsDaysNotSelected() {
+        // 平日のみ。金曜 8:00 の次は月曜 7:00
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.weekdaysOnly)
+        XCTAssertEqual(a.nextFireDate(after: date(2026, 12, 4, 8, 0), calendar: calendar), date(2026, 12, 7, 7, 0))
+    }
+
+    func testNextFireDateOneShotIsNextMatchingTime() {
+        let a = alarm(hour: 7, minute: 0, weekdays: [])
+        XCTAssertTrue(a.isOneShot)
+        XCTAssertEqual(a.nextFireDate(after: date(2026, 11, 30, 23, 0), calendar: calendar), date(2026, 12, 1, 7, 0))
+    }
+
+    func testRepeatDescription() {
+        XCTAssertEqual(alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay).repeatDescription, "毎日")
+        XCTAssertEqual(alarm(hour: 7, minute: 0, weekdays: Alarm.weekdaysOnly).repeatDescription, "平日")
+        XCTAssertEqual(alarm(hour: 7, minute: 0, weekdays: Alarm.weekend).repeatDescription, "週末")
+        XCTAssertEqual(alarm(hour: 7, minute: 0, weekdays: []).repeatDescription, "1回だけ")
+        // 月曜始まりで並べる
+        XCTAssertEqual(alarm(hour: 7, minute: 0, weekdays: [1, 2, 4]).repeatDescription, "月・水・日")
+    }
+
+    func testDecodingOldAlarmWithoutWeekdaysRepeatsEveryDay() throws {
+        // 曜日が入る前に保存されたデータは「毎日」として読む
+        let old = Alarm(time: Date(), label: "old")
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(old)) as! [String: Any]
+        json.removeValue(forKey: "weekdays")
+        let data = try JSONSerialization.data(withJSONObject: json)
+
+        let decoded = try JSONDecoder().decode(Alarm.self, from: data)
+
+        XCTAssertEqual(decoded.weekdays, Alarm.everyDay)
+        XCTAssertEqual(decoded.label, "old")
+    }
+
+    // MARK: - 起床前ロック
+
+    func testLockedWithinLeadTimeBeforeNextFire() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        XCTAssertTrue(a.isLocked(at: date(2026, 11, 30, 6, 30), leadTime: 3600, calendar: calendar))
+        XCTAssertTrue(a.isLocked(at: date(2026, 11, 30, 6, 0), leadTime: 3600, calendar: calendar))
+        XCTAssertFalse(a.isLocked(at: date(2026, 11, 30, 5, 59), leadTime: 3600, calendar: calendar))
+    }
+
+    func testNotLockedWhenDisabledOrLockIsOff() {
+        let off = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, isEnabled: false)
+        XCTAssertFalse(off.isLocked(at: date(2026, 11, 30, 6, 30), leadTime: 3600, calendar: calendar))
+        let on = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        XCTAssertFalse(on.isLocked(at: date(2026, 11, 30, 6, 30), leadTime: 0, calendar: calendar))
+    }
+
+    func testNotLockedOnDayWhenAlarmDoesNotRing() {
+        // 平日のみのアラームは、日曜 6:30 にはロックしない（次に鳴るのは月曜）
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.weekdaysOnly)
+        XCTAssertFalse(a.isLocked(at: date(2026, 12, 6, 6, 30), leadTime: 3600, calendar: calendar))
+    }
+
+    // MARK: - 次のアラームの表示
+
+    func testCountdownText() {
+        let now = date(2026, 11, 30, 0, 48)
+        XCTAssertEqual(Alarm.countdownText(from: now, to: date(2026, 11, 30, 7, 0)), "あと6時間12分")
+        XCTAssertEqual(Alarm.countdownText(from: now, to: date(2026, 11, 30, 1, 0)), "あと12分")
+        XCTAssertEqual(Alarm.countdownText(from: now, to: now.addingTimeInterval(30)), "まもなく")
+    }
+
+    func testDayLabel() {
+        let now = date(2026, 11, 30, 22, 0)  // 月曜
+        XCTAssertEqual(Alarm.dayLabel(for: date(2026, 11, 30, 23, 0), now: now, calendar: calendar), "今日")
+        XCTAssertEqual(Alarm.dayLabel(for: date(2026, 12, 1, 7, 0), now: now, calendar: calendar), "明日")
+        XCTAssertEqual(Alarm.dayLabel(for: date(2026, 12, 3, 7, 0), now: now, calendar: calendar), "木曜")
+    }
+
+    // MARK: - 設定
+
+    func testSettingLabels() {
+        XCTAssertEqual(AppSettings.lockLeadLabel(0), "オフ")
+        XCTAssertEqual(AppSettings.lockLeadLabel(60), "1時間前")
+        XCTAssertEqual(AppSettings.lockLeadLabel(90), "1時間30分前")
+        XCTAssertEqual(AppSettings.lockLeadLabel(30), "30分前")
+        XCTAssertEqual(AppSettings.graceLabel(30), "30秒")
+        XCTAssertEqual(AppSettings.graceLabel(90), "1分30秒")
+        XCTAssertEqual(AppSettings.graceLabel(120), "2分")
+    }
 }

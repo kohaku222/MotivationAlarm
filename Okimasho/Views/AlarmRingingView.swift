@@ -183,9 +183,11 @@ struct EscapeCode {
 }
 
 /// QR が手元にないときに、長いランダム文字列を入力して止める画面。
-/// 入力中は録音（なければアラーム音）を鳴らし続ける。
+/// 鳴動中（isRinging）は、入力中も録音（なければアラーム音）を鳴らし続け、追いかけを後ろ倒しする。
+/// 起床前ロックの解除にも使う（そのときは音を鳴らさない）。
 struct EmergencyEscapeView: View {
     let alarm: Alarm
+    var isRinging: Bool = true
     var onEscape: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -232,9 +234,9 @@ struct EmergencyEscapeView: View {
                 Spacer()
             }
 
-            Text("緊急脱出")
+            Text(isRinging ? "緊急脱出" : "ロックを解除")
                 .font(.title.bold())
-            Text("下の文字を入力すると止まります（空白は入力しなくてOK）")
+            Text(isRinging ? "下の文字を入力すると止まります（空白は入力しなくてOK）" : "下の文字を入力するとロックが外れます（空白は入力しなくてOK）")
                 .font(.subheadline)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -283,11 +285,13 @@ struct EmergencyEscapeView: View {
             dismiss()
         }
         .onAppear {
-            print("🚪 緊急脱出: 開始（録音=\(voiceURL?.lastPathComponent ?? "なし")）")
-            soundPlayer.switchSound(to: voiceURL)
+            print("🚪 緊急脱出: 開始（鳴動中=\(isRinging), 録音=\(voiceURL?.lastPathComponent ?? "なし")）")
             isFocused = true
-            Task {
-                await AlarmScheduler.shared.holdOff(appAlarmID: alarm.id, for: limit)
+            if isRinging {
+                soundPlayer.switchSound(to: voiceURL)
+                Task {
+                    await AlarmScheduler.shared.holdOff(appAlarmID: alarm.id, for: limit)
+                }
             }
             countdownTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
                 if remainingTime > 0 {
@@ -302,11 +306,102 @@ struct EmergencyEscapeView: View {
         .onDisappear {
             countdownTimer?.invalidate()
             countdownTimer = nil
-            if !isCompleted {
+            if isRinging, !isCompleted {
                 // やめた・時間切れ → アラーム音に戻す
                 soundPlayer.switchSound(to: nil)
             }
         }
+    }
+}
+
+// MARK: - 起床前ロックの解除
+
+/// 起床前ロック中のアラームを変更する前に出す画面。QR のスキャンか緊急脱出でロックを外す。
+struct LockUnlockView: View {
+    let alarm: Alarm
+    var onUnlock: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var showScanner = false
+    @State private var showEscape = false
+    /// QR か緊急脱出に成功したか（子の画面が閉じきってから、この画面も閉じる）
+    @State private var isUnlocked = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 24) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 56))
+                    .foregroundColor(.orange)
+                    .padding(.top, 32)
+
+                Text("起床前ロック中")
+                    .font(.title2.bold())
+
+                Text("\(alarm.timeString) のアラームが近いので、オフ・削除・変更するには\(alarm.hasQRCode ? "QRのスキャンか" : "")緊急脱出が必要です。\n二度寝を防ぐための仕組みです。")
+                    .font(.subheadline)
+                    .foregroundColor(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+
+                Spacer()
+
+                VStack(spacing: 12) {
+                    if alarm.hasQRCode {
+                        Button {
+                            showScanner = true
+                        } label: {
+                            Label("QRをスキャンして解除", systemImage: "qrcode.viewfinder")
+                                .font(.headline)
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding()
+                                .background(Color.blue)
+                                .cornerRadius(16)
+                        }
+                    }
+                    Button {
+                        showEscape = true
+                    } label: {
+                        Text("緊急脱出（\(EscapeCode.length)文字を入力）")
+                            .font(alarm.hasQRCode ? .subheadline : .headline)
+                            .foregroundColor(alarm.hasQRCode ? .secondary : .white)
+                            .frame(maxWidth: .infinity)
+                            .padding()
+                            .background(alarm.hasQRCode ? Color.clear : Color.orange)
+                            .cornerRadius(16)
+                    }
+                }
+                .padding(.horizontal, 32)
+                .padding(.bottom, 32)
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("やめる") { dismiss() }
+                }
+            }
+        }
+        .sheet(isPresented: $showScanner, onDismiss: finishIfUnlocked) {
+            CodeScannerView(isSetup: false, registeredCode: alarm.qrCode, timeLimit: nil) { code, _ in
+                if code == alarm.qrCode {
+                    print("🔓 起床前ロック: QR で解除")
+                    isUnlocked = true
+                }
+            }
+        }
+        .sheet(isPresented: $showEscape, onDismiss: finishIfUnlocked) {
+            EmergencyEscapeView(alarm: alarm, isRinging: false) {
+                print("🔓 起床前ロック: 緊急脱出で解除")
+                isUnlocked = true
+            }
+            .interactiveDismissDisabled()
+        }
+    }
+
+    private func finishIfUnlocked() {
+        guard isUnlocked else { return }
+        onUnlock()
+        dismiss()
     }
 }
 

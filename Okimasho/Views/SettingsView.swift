@@ -1,0 +1,137 @@
+//
+//  SettingsView.swift
+//  Okimasho
+//
+//  アプリ全体の設定（起床前ロック・猶予時間）と、その設定画面。
+//
+
+import SwiftUI
+
+// MARK: - 設定値
+
+enum AppSettings {
+    static let lockLeadMinutesKey = "lockLeadMinutes"
+    static let graceSecondsKey = "graceSeconds"
+
+    static let defaultLockLeadMinutes = 60
+    static let defaultGraceSeconds = 60
+
+    /// 起床前ロックの選択肢（分。0 はオフ）
+    static let lockLeadOptions = [0, 30, 60, 90, 120, 180]
+    /// 猶予時間の選択肢（秒）
+    static let graceOptions = [30, 60, 90, 120]
+
+    /// 鳴る時刻の何分前から起床前ロックをかけるか（0 はオフ）
+    static var lockLeadMinutes: Int {
+        UserDefaults.standard.object(forKey: lockLeadMinutesKey) as? Int ?? defaultLockLeadMinutes
+    }
+
+    /// 猶予時間（秒）。QR で解除せずに止めてから鳴り直すまで、および QR 読み取り中に音を止めておく時間
+    static var graceSeconds: Int {
+        UserDefaults.standard.object(forKey: graceSecondsKey) as? Int ?? defaultGraceSeconds
+    }
+
+    static var lockLeadTime: TimeInterval { TimeInterval(lockLeadMinutes * 60) }
+
+    /// 「オフ」「30分前」「1時間30分前」
+    static func lockLeadLabel(_ minutes: Int) -> String {
+        guard minutes > 0 else { return "オフ" }
+        let hours = minutes / 60
+        let rest = minutes % 60
+        switch (hours, rest) {
+        case (0, _): return "\(rest)分前"
+        case (_, 0): return "\(hours)時間前"
+        default: return "\(hours)時間\(rest)分前"
+        }
+    }
+
+    /// 「30秒」「1分」「1分30秒」
+    static func graceLabel(_ seconds: Int) -> String {
+        let minutes = seconds / 60
+        let rest = seconds % 60
+        switch (minutes, rest) {
+        case (0, _): return "\(rest)秒"
+        case (_, 0): return "\(minutes)分"
+        default: return "\(minutes)分\(rest)秒"
+        }
+    }
+}
+
+// MARK: - 設定画面
+
+struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var alarmStorage = AlarmStorage.shared
+    @AppStorage(AppSettings.lockLeadMinutesKey) private var lockLeadMinutes = AppSettings.defaultLockLeadMinutes
+    @AppStorage(AppSettings.graceSecondsKey) private var graceSeconds = AppSettings.defaultGraceSeconds
+
+    /// 起床前ロック中のアラームがあるか。あれば設定を変えられない（ロックを外す抜け道になるため）
+    private func isLocked(at now: Date = Date()) -> Bool {
+        alarmStorage.isRinging || alarmStorage.alarms.contains {
+            $0.isLocked(at: now, leadTime: TimeInterval(lockLeadMinutes * 60))
+        }
+    }
+
+    /// 変更する瞬間にもロックを確かめる（画面を開いたあとでロックがかかった場合）
+    private func guarded(_ value: Binding<Int>) -> Binding<Int> {
+        Binding(
+            get: { value.wrappedValue },
+            set: { newValue in
+                if isLocked() {
+                    print("🔒 起床前ロック中のため設定を変更しません")
+                } else {
+                    value.wrappedValue = newValue
+                }
+            }
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            TimelineView(.everyMinute) { context in
+            let isLocked = isLocked(at: context.date)
+            Form {
+                if isLocked {
+                    Section {
+                        Label("起床前ロック中は設定を変更できません", systemImage: "lock.fill")
+                            .foregroundColor(.orange)
+                    }
+                }
+
+                Section {
+                    Picker("起床前ロック", selection: guarded($lockLeadMinutes)) {
+                        ForEach(AppSettings.lockLeadOptions, id: \.self) { minutes in
+                            Text(AppSettings.lockLeadLabel(minutes)).tag(minutes)
+                        }
+                    }
+                } footer: {
+                    Text("鳴る時刻のこの時間前から、アラームのオフ・削除・時刻やQRの変更に、QRのスキャンか緊急脱出が必要になります。早く目が覚めて、鳴る前に切って二度寝するのを防ぎます。")
+                }
+                .disabled(isLocked)
+
+                Section {
+                    Picker("鳴り直すまでの時間", selection: guarded($graceSeconds)) {
+                        ForEach(AppSettings.graceOptions, id: \.self) { seconds in
+                            Text(AppSettings.graceLabel(seconds)).tag(seconds)
+                        }
+                    }
+                } footer: {
+                    Text("QRで解除せずにアラームを止めたとき、もう一度鳴るまでの時間です。QRを読み取っている間に音を止めておく時間も同じです。長くするほど、QRを遠くに置けます。")
+                }
+                .disabled(isLocked)
+            }
+            }
+            .navigationTitle("設定")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+        }
+    }
+}
+
+#Preview {
+    SettingsView()
+}

@@ -33,6 +33,17 @@ struct ContentView: View {
     @State private var showQRCodeActionSheet = false     // QR設定済み時のアクションシート
     @State private var showDeleteQRConfirm = false       // QR削除確認
 
+    // 設定・起床前ロック
+    @State private var showSettings = false
+    @AppStorage(AppSettings.lockLeadMinutesKey) private var lockLeadMinutes = AppSettings.defaultLockLeadMinutes
+    @State private var unlockingAlarm: Alarm? = nil              // ロック解除画面を出しているアラーム
+    @State private var pendingLockedAction: (() -> Void)? = nil  // ロックが外れたら実行する操作
+    @State private var didUnlock = false
+    /// ロックを外したアラームと、その許可の期限（確定するまでの間に再ロックされないように）
+    @State private var unlockGrant: (id: UUID, expires: Date)? = nil
+    /// ロックを外してから、変更を確定できる時間
+    private let unlockGrantDuration: TimeInterval = 5 * 60
+
     var body: some View {
         ZStack {
             // 背景グラデーション
@@ -69,30 +80,46 @@ struct ContentView: View {
                         .padding(.top, 10)
                 }
 
-                // 現在時刻
-                VStack(spacing: 16) {
-                    TimeDisplayView(size: .extraLarge)
+                // 現在時刻と次のアラーム（1分ごとに更新）
+                TimelineView(.everyMinute) { context in
+                    VStack(spacing: 12) {
+                        TimeDisplayView(size: .extraLarge)
 
-                    Text(currentDateString)
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        Text(currentDateString)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+
+                        nextAlarmView(now: context.date)
+                    }
                 }
-                .padding(.top, 40)
-                .padding(.bottom, 40)
+                .padding(.top, 32)
+                .padding(.bottom, 24)
 
                 // アラーム表示エリア
                 ScrollView {
+                    TimelineView(.everyMinute) { context in
                     VStack(spacing: 20) {
                         if alarmStorage.alarms.isEmpty {
                             emptyStateView
                         } else {
-                            ForEach(alarmStorage.alarms) { alarm in
+                            ForEach(sortedAlarms) { alarm in
                                 AlarmCardView(
                                     alarm: alarm,
-                                    onToggle: { toggleAlarm(id: alarm.id) },
+                                    now: context.date,
+                                    isLocked: isLocked(alarm, at: context.date),
+                                    onToggle: {
+                                        if alarm.isEnabled {
+                                            // 押した時点の「オフにする」を保留する（反転だと、解除中に状態が変わると逆になる）
+                                            runUnlocked(alarm) { setEnabled(id: alarm.id, false) }
+                                        } else {
+                                            setEnabled(id: alarm.id, true)
+                                        }
+                                    },
                                     onDelete: {
-                                        alarmToDeleteId = alarm.id
-                                        showDeleteAlarmConfirm = true
+                                        runUnlocked(alarm) {
+                                            alarmToDeleteId = alarm.id
+                                            showDeleteAlarmConfirm = true
+                                        }
                                     },
                                     onRecordVoice: {
                                         editingAlarmId = alarm.id
@@ -103,16 +130,22 @@ struct ContentView: View {
                                         }
                                     },
                                     onSetupQR: {
-                                        editingAlarmId = alarm.id
                                         if alarm.hasQRCode {
-                                            showQRCodeActionSheet = true  // QR設定済み → 管理メニュー
+                                            // QR設定済み → 管理メニュー（変更・解除はロックの対象）
+                                            runUnlocked(alarm) {
+                                                editingAlarmId = alarm.id
+                                                showQRCodeActionSheet = true
+                                            }
                                         } else {
+                                            editingAlarmId = alarm.id
                                             showQRScanner = true          // QR未設定 → 選択画面
                                         }
                                     },
                                     onEditTime: {
-                                        editingAlarmId = alarm.id
-                                        showEditAlarm = true
+                                        runUnlocked(alarm) {
+                                            editingAlarmId = alarm.id
+                                            showEditAlarm = true
+                                        }
                                     }
                                 )
                             }
@@ -120,6 +153,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 100) // 追加ボタンの余白
+                    }
                 }
 
                 Spacer()
@@ -133,7 +167,28 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showSetAlarm) {
-            SetAlarmView(onSave: createAlarm)
+            AlarmEditorView(title: "アラームを追加", onSave: createAlarm)
+        }
+        .sheet(isPresented: $showSettings) {
+            SettingsView()
+        }
+        // 起床前ロックの解除。外れたら、止めていた操作を実行する
+        .sheet(item: $unlockingAlarm, onDismiss: {
+            if didUnlock {
+                pendingLockedAction?()
+            }
+            pendingLockedAction = nil
+            didUnlock = false
+        }) { alarm in
+            LockUnlockView(alarm: alarm) {
+                didUnlock = true
+                unlockGrant = (alarm.id, Date().addingTimeInterval(unlockGrantDuration))
+            }
+        }
+        // 鳴り始めたら開いている画面をすべて閉じ、鳴動画面を出す（シート越しに削除・変更させない）
+        .onChange(of: alarmStorage.ringingAlarmId) { _, id in
+            guard id != nil else { return }
+            closeAllSheets()
         }
         .sheet(isPresented: $showDirectRecorder) {
             // 新規録音（名前なしで直接アラームに紐づける）
@@ -155,7 +210,7 @@ struct ContentView: View {
         .sheet(isPresented: $showEditAlarm) {
             if let id = editingAlarmId,
                let alarm = alarmStorage.getAlarm(id: id) {
-                EditAlarmView(currentTime: alarm.time, onSave: updateAlarmTime)
+                AlarmEditorView(title: "アラームを編集", alarm: alarm, onSave: updateAlarm)
             }
         }
         // 未録音時の選択シート
@@ -208,7 +263,7 @@ struct ContentView: View {
         .alert("アラームを削除", isPresented: $showDeleteAlarmConfirm) {
             Button("削除", role: .destructive) {
                 if let id = alarmToDeleteId {
-                    deleteAlarm(id: id)
+                    commitGuarded(id: id) { deleteAlarm(id: id) }
                 }
                 alarmToDeleteId = nil
             }
@@ -231,7 +286,9 @@ struct ContentView: View {
         // QRコード削除確認ダイアログ
         .alert("QRコードの設定を解除", isPresented: $showDeleteQRConfirm) {
             Button("解除", role: .destructive) {
-                deleteQRCode()
+                if let id = editingAlarmId {
+                    commitGuarded(id: id) { deleteQRCode() }
+                }
             }
             Button("キャンセル", role: .cancel) {}
         } message: {
@@ -296,9 +353,36 @@ struct ContentView: View {
 
             Spacer()
 
-            Image(systemName: "sparkles")
-                .foregroundColor(.orange)
+            Button {
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 18))
+                    .foregroundColor(.secondary)
+            }
+            .accessibilityLabel("設定")
         }
+    }
+
+    /// 次に鳴るアラーム（どれも鳴らないなら、そう表示する）
+    private func nextAlarmView(now: Date) -> some View {
+        let upcoming = alarmStorage.alarms
+            .filter(\.isEnabled)
+            .compactMap { alarm in alarm.nextFireDate(after: now).map { (alarm, $0) } }
+            .min { $0.1 < $1.1 }
+        let text: String
+        if let (alarm, date) = upcoming {
+            text = "次のアラーム  \(Alarm.dayLabel(for: date, now: now)) \(alarm.timeString)（\(Alarm.countdownText(from: now, to: date))）"
+        } else {
+            text = "オンのアラームはありません"
+        }
+        let hasNext = upcoming != nil
+        return Label(text, systemImage: hasNext ? "bell.fill" : "bell.slash.fill")
+            .font(.subheadline.weight(.semibold))
+            .foregroundColor(hasNext ? .blue : .secondary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 8)
+            .background(Capsule().fill((hasNext ? Color.blue : Color.gray).opacity(0.12)))
     }
 
     private var notificationWarningView: some View {
@@ -376,18 +460,78 @@ struct ContentView: View {
         return formatter.string(from: Date())
     }
 
+    /// 時刻順に並べたアラーム
+    private var sortedAlarms: [Alarm] {
+        alarmStorage.alarms.sorted { ($0.hour, $0.minute) < ($1.hour, $1.minute) }
+    }
+
+    // MARK: - 起床前ロック
+
+    private func isLocked(_ alarm: Alarm, at now: Date = Date()) -> Bool {
+        alarm.isLocked(at: now, leadTime: TimeInterval(lockLeadMinutes * 60))
+    }
+
+    /// ロックを外したばかり（許可の期限内）か
+    private func hasUnlockGrant(_ id: UUID) -> Bool {
+        guard let grant = unlockGrant else { return false }
+        return grant.id == id && Date() < grant.expires
+    }
+
+    /// 起床前ロック中なら解除画面を出し、外れてから action を実行する。ロック中でなければすぐ実行する
+    private func runUnlocked(_ alarm: Alarm, _ action: @escaping () -> Void) {
+        guard isLocked(alarm), !hasUnlockGrant(alarm.id) else {
+            action()
+            return
+        }
+        print("🔒 起床前ロック中のため解除画面を表示: \(alarm.timeString)")
+        pendingLockedAction = action
+        didUnlock = false
+        unlockingAlarm = alarm
+    }
+
+    /// 変更を確定する直前の確認。画面を開いてから確定するまでにロックがかかった・鳴り始めた場合は確定しない
+    private func commitGuarded(id: UUID, _ action: () -> Void) {
+        guard let alarm = alarmStorage.getAlarm(id: id) else { return }
+        if alarmStorage.ringingAlarmId == id {
+            print("🔒 鳴動中のアラームは変更できません: \(alarm.timeString)")
+            return
+        }
+        if isLocked(alarm), !hasUnlockGrant(id) {
+            print("🔒 確定時に起床前ロック中だったため変更しません: \(alarm.timeString)")
+            return
+        }
+        action()
+    }
+
+    private func closeAllSheets() {
+        showSetAlarm = false
+        showEditAlarm = false
+        showQRScanner = false
+        showSettings = false
+        showVoiceActionSheet = false
+        showRecordedActionSheet = false
+        showDirectRecorder = false
+        showRecordingLibrary = false
+        showSaveToLibraryDialog = false
+        showDeleteVoiceConfirm = false
+        showDeleteAlarmConfirm = false
+        showQRCodeActionSheet = false
+        showDeleteQRConfirm = false
+        unlockingAlarm = nil
+    }
+
     // MARK: - Actions
 
-    private func createAlarm(time: Date) {
-        let newAlarm = Alarm(time: time)
+    private func createAlarm(time: Date, weekdays: Set<Int>, label: String?) {
+        let newAlarm = Alarm(time: time, label: label, weekdays: weekdays)
         alarmStorage.addAlarm(newAlarm)
         reschedule(id: newAlarm.id)
         showSetAlarm = false
     }
 
-    private func toggleAlarm(id: UUID) {
+    private func setEnabled(id: UUID, _ isEnabled: Bool) {
         alarmStorage.updateAlarm(id: id) { alarm in
-            alarm.isEnabled.toggle()
+            alarm.isEnabled = isEnabled
         }
         reschedule(id: id)
     }
@@ -414,8 +558,16 @@ struct ContentView: View {
 
     private func saveQRCode(code: String) {
         guard let id = editingAlarmId else { return }
-        alarmStorage.updateAlarm(id: id) { alarm in
-            alarm.qrCode = code
+        let apply = {
+            alarmStorage.updateAlarm(id: id) { alarm in
+                alarm.qrCode = code
+            }
+        }
+        // QR の新規登録はロックしない。登録済みの QR を別のものに変えるときだけ確認する
+        if alarmStorage.getAlarm(id: id)?.hasQRCode == true {
+            commitGuarded(id: id, apply)
+        } else {
+            apply()
         }
         editingAlarmId = nil
     }
@@ -429,12 +581,18 @@ struct ContentView: View {
         editingAlarmId = nil
     }
 
-    private func updateAlarmTime(newTime: Date) {
+    /// 編集を保存する（iOS のアラームと同じく、編集したらオンにする）
+    private func updateAlarm(time: Date, weekdays: Set<Int>, label: String?) {
         guard let id = editingAlarmId else { return }
-        alarmStorage.updateAlarm(id: id) { alarm in
-            alarm.time = newTime
+        commitGuarded(id: id) {
+            alarmStorage.updateAlarm(id: id) { alarm in
+                alarm.time = time
+                alarm.weekdays = weekdays
+                alarm.label = label
+                alarm.isEnabled = true
+            }
+            reschedule(id: id)
         }
-        reschedule(id: id)
         showEditAlarm = false
         editingAlarmId = nil
     }
@@ -489,108 +647,103 @@ struct ContentView: View {
     }
 }
 
-// MARK: - アラーム設定画面
+// MARK: - アラームの作成・編集画面
 
-struct SetAlarmView: View {
-    @Environment(\.dismiss) var dismiss
-    @State private var selectedTime = Date()
-    var onSave: (Date) -> Void
+struct AlarmEditorView: View {
+    @Environment(\.dismiss) private var dismiss
+    let title: String
+    var onSave: (Date, Set<Int>, String?) -> Void
 
-    var body: some View {
-        NavigationView {
-            VStack(spacing: 30) {
-                Text("アラームを設定")
-                    .font(.title2)
-                    .fontWeight(.semibold)
+    @State private var time: Date
+    @State private var weekdays: Set<Int>
+    @State private var label: String
 
-                DatePicker(
-                    "時刻",
-                    selection: $selectedTime,
-                    displayedComponents: .hourAndMinute
-                )
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-
-                Button(action: {
-                    onSave(selectedTime)
-                }) {
-                    Text("保存")
-                        .font(.headline)
-                        .foregroundColor(.white)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .cornerRadius(12)
-                }
-                .padding(.horizontal, 40)
-
-                Spacer()
-            }
-            .padding(.top, 40)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("キャンセル") {
-                        dismiss()
-                    }
-                }
-            }
-        }
-    }
-}
-
-// MARK: - アラーム編集画面
-
-struct EditAlarmView: View {
-    @Environment(\.dismiss) var dismiss
-    @State private var selectedTime: Date
-    var onSave: (Date) -> Void
-
-    init(currentTime: Date, onSave: @escaping (Date) -> Void) {
-        _selectedTime = State(initialValue: currentTime)
+    /// alarm が nil なら新規作成（今の時刻・毎日）
+    init(title: String, alarm: Alarm? = nil, onSave: @escaping (Date, Set<Int>, String?) -> Void) {
+        self.title = title
         self.onSave = onSave
+        _time = State(initialValue: alarm?.time ?? Date())
+        _weekdays = State(initialValue: alarm?.weekdays ?? Alarm.everyDay)
+        _label = State(initialValue: alarm?.label ?? "")
     }
 
     var body: some View {
-        NavigationView {
-            VStack(spacing: 30) {
-                Text("時間を変更")
-                    .font(.title2)
-                    .fontWeight(.semibold)
-
-                DatePicker(
-                    "時刻",
-                    selection: $selectedTime,
-                    displayedComponents: .hourAndMinute
-                )
-                .datePickerStyle(.wheel)
-                .labelsHidden()
-
-                Button(action: {
-                    onSave(selectedTime)
-                }) {
-                    Text("変更を保存")
-                        .font(.headline)
-                        .foregroundColor(.white)
+        NavigationStack {
+            Form {
+                Section {
+                    DatePicker("時刻", selection: $time, displayedComponents: .hourAndMinute)
+                        .datePickerStyle(.wheel)
+                        .labelsHidden()
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .cornerRadius(12)
                 }
-                .padding(.horizontal, 40)
 
-                Spacer()
+                Section {
+                    HStack(spacing: 6) {
+                        ForEach(Alarm.displayOrder, id: \.self) { day in
+                            weekdayButton(day)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    HStack(spacing: 8) {
+                        presetButton("毎日", Alarm.everyDay)
+                        presetButton("平日", Alarm.weekdaysOnly)
+                        presetButton("週末", Alarm.weekend)
+                        presetButton("くり返さない", [])
+                    }
+                    .frame(maxWidth: .infinity)
+                } header: {
+                    Text("くり返し")
+                } footer: {
+                    if weekdays.isEmpty {
+                        Text("次の1回だけ鳴り、解除したら自動でオフになります。")
+                    }
+                }
+
+                Section {
+                    TextField("例: 1限がある日", text: $label)
+                } header: {
+                    Text("ラベル（任意）")
+                }
             }
-            .padding(.top, 40)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("キャンセル") {
-                        dismiss()
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("キャンセル") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
+                        onSave(time, weekdays, trimmed.isEmpty ? nil : trimmed)
                     }
+                    .fontWeight(.semibold)
                 }
             }
         }
+    }
+
+    private func weekdayButton(_ day: Int) -> some View {
+        let isOn = weekdays.contains(day)
+        return Button {
+            if isOn { weekdays.remove(day) } else { weekdays.insert(day) }
+        } label: {
+            Text(Alarm.weekdaySymbols[day - 1])
+                .font(.subheadline.weight(.semibold))
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(isOn ? Color.blue : Color.gray.opacity(0.15)))
+                .foregroundColor(isOn ? .white : .primary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(Alarm.weekdaySymbols[day - 1])曜日")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private func presetButton(_ title: String, _ days: Set<Int>) -> some View {
+        Button(title) { weekdays = days }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            .tint(weekdays == days ? .blue : .gray)
     }
 }
 

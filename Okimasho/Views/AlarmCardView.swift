@@ -9,6 +9,10 @@ import SwiftUI
 
 struct AlarmCardView: View {
     let alarm: Alarm
+    /// 今の時刻（「あと何時間」の表示に使う。親が1分ごとに更新する）
+    var now: Date = Date()
+    /// 起床前ロック中か
+    var isLocked: Bool = false
     var onToggle: () -> Void
     var onDelete: () -> Void
     var onRecordVoice: () -> Void
@@ -22,61 +26,38 @@ struct AlarmCardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            // 上部: アラーム時刻とトグルボタン
-            HStack {
-                // アイコンと時刻
-                HStack(spacing: 16) {
-                    // ベルアイコン
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 12)
-                            .fill(alarm.isEnabled ? Color.blue.opacity(0.2) : Color.gray.opacity(0.1))
-                            .frame(width: 50, height: 50)
+        VStack(alignment: .leading, spacing: 14) {
+            // 上部: 時刻・くり返し と オン／オフ
+            HStack(alignment: .center) {
+                Button(action: onEditTime) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(alarm.timeString)
+                            .font(.system(size: 44, weight: alarm.isEnabled ? .medium : .light, design: .rounded))
+                            .monospacedDigit()
+                            .foregroundColor(alarm.isEnabled ? .primary : .secondary)
 
-                        Image(systemName: "bell.fill")
-                            .font(.system(size: 24))
-                            .foregroundColor(alarm.isEnabled ? .blue : .gray)
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundColor(.secondary)
+                            .lineLimit(1)
                     }
-
-                    // 時刻表示（タップで編集）
-                    Button(action: onEditTime) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 4) {
-                                Text(alarm.timeString)
-                                    .font(.system(size: 36, weight: .light, design: .rounded))
-                                    .monospacedDigit()
-                                Image(systemName: "pencil")
-                                    .font(.system(size: 12))
-                                    .foregroundColor(.secondary)
-                            }
-
-                            if let label = alarm.label {
-                                Text(label)
-                                    .font(.caption)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                    }
-                    .buttonStyle(.plain)
                 }
+                .buttonStyle(.plain)
 
                 Spacer()
 
-                // ON/OFF ボタン
-                Button(action: onToggle) {
-                    ZStack {
-                        Circle()
-                            .fill(alarm.isEnabled ? Color.blue : Color.gray.opacity(0.2))
-                            .frame(width: 56, height: 56)
-
-                        Image(systemName: "power")
-                            .font(.system(size: 24, weight: .medium))
-                            .foregroundColor(alarm.isEnabled ? .white : .gray)
-                    }
-                }
+                Toggle("アラームのオン／オフ", isOn: Binding(
+                    get: { alarm.isEnabled },
+                    set: { _ in onToggle() }
+                ))
+                .labelsHidden()
+                .tint(.blue)
             }
 
-            // 中部: 機能ボタン
+            // 状態: いつ鳴るか／オフで鳴らないか
+            statusLine
+
+            // 機能ボタン
             HStack(spacing: 12) {
                 // 声を録音ボタン
                 Button(action: onRecordVoice) {
@@ -111,18 +92,19 @@ struct AlarmCardView: View {
 
                 // 削除ボタン
                 Button(action: onDelete) {
-                    Image(systemName: "trash")
+                    Image(systemName: isLocked ? "lock.fill" : "trash")
                         .font(.system(size: 16))
-                        .foregroundColor(.red)
+                        .foregroundColor(isLocked ? .orange : .red)
                         .padding(12)
-                        .background(Color.red.opacity(0.1))
+                        .background((isLocked ? Color.orange : Color.red).opacity(0.1))
                         .cornerRadius(10)
                 }
+                .accessibilityLabel("削除")
             }
 
-            // 下部: 設定が足りない場合のメッセージ
-            if !alarm.hasVoiceRecording || !alarm.hasQRCode {
-                Text(statusMessage)
+            // 使い方のヒント（どちらも任意）
+            if let hint {
+                Text(hint)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -130,9 +112,42 @@ struct AlarmCardView: View {
         .padding(20)
         .background(
             RoundedRectangle(cornerRadius: 20)
-                .fill(Color(.systemBackground))
-                .shadow(color: .black.opacity(0.1), radius: 10, x: 0, y: 4)
+                .fill(alarm.isEnabled ? Color(.systemBackground) : Color(.secondarySystemBackground))
+                .shadow(color: .black.opacity(alarm.isEnabled ? 0.1 : 0), radius: 10, x: 0, y: 4)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(borderColor, lineWidth: 2)
+        )
+        .opacity(alarm.isEnabled ? 1 : 0.6)
+        .animation(.easeInOut(duration: 0.2), value: alarm.isEnabled)
+    }
+
+    // MARK: - 部品
+
+    @ViewBuilder
+    private var statusLine: some View {
+        if alarm.isEnabled, let next = alarm.nextFireDate(after: now) {
+            let when = "\(Alarm.dayLabel(for: next, now: now)) \(alarm.timeString)に鳴ります（\(Alarm.countdownText(from: now, to: next))）"
+            Label(isLocked ? "起床前ロック中・\(when)" : when,
+                  systemImage: isLocked ? "lock.fill" : "bell.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(isLocked ? .orange : .blue)
+        } else {
+            Label("オフ（鳴りません）", systemImage: "bell.slash.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundColor(.secondary)
+        }
+    }
+
+    private var borderColor: Color {
+        guard alarm.isEnabled else { return .clear }
+        return isLocked ? .orange : .blue
+    }
+
+    /// 「毎日・朝の目覚まし」
+    private var subtitle: String {
+        [alarm.repeatDescription, alarm.label].compactMap { $0 }.joined(separator: "・")
     }
 
     // QRボタンのラベル
@@ -146,24 +161,22 @@ struct AlarmCardView: View {
         }
     }
 
-    // 設定状態に応じたメッセージ
-    private var statusMessage: String {
-        if !alarm.hasVoiceRecording && !alarm.hasQRCode {
-            return "声の録音とQRコードの登録が必要です"
-        } else if alarm.hasVoiceRecording && !alarm.hasQRCode {
-            return "QRコードを登録してください"
-        } else if !alarm.hasVoiceRecording && alarm.hasQRCode {
-            return "声を録音してください"
+    /// QR・録音はどちらも任意。足りないものの使いみちを案内する
+    private var hint: String? {
+        if !alarm.hasQRCode {
+            return "QRを登録すると、布団から出てスキャンしないと止まらなくなります"
+        } else if !alarm.hasVoiceRecording {
+            return "声を録音すると、止めたあとに再生されます"
         }
-        return ""
+        return nil
     }
 }
 
 #Preview {
     VStack(spacing: 20) {
-        // 全て未設定
         AlarmCardView(
-            alarm: Alarm(time: Date(), isEnabled: true),
+            alarm: Alarm(time: Date().addingTimeInterval(1800), isEnabled: true),
+            isLocked: true,
             onToggle: {},
             onDelete: {},
             onRecordVoice: {},
@@ -171,14 +184,14 @@ struct AlarmCardView: View {
             onEditTime: {}
         )
 
-        // 全て設定済み
         AlarmCardView(
             alarm: Alarm(
                 time: Date(),
                 isEnabled: false,
                 voiceRecordingURL: URL(string: "file://test"),
                 qrCode: "test-qr",
-                label: "朝の目覚まし"
+                label: "朝の目覚まし",
+                weekdays: Alarm.weekdaysOnly
             ),
             onToggle: {},
             onDelete: {},

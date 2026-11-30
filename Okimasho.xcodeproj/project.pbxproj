@@ -20,6 +20,7 @@
 		4D7CEF912EF693E400FC721D /* OkimashoUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7CEF902EF693E400FC721D /* OkimashoUITestsLaunchTests.swift */; };
 		4D7D8DCA2EF6A8430075D61D /* Alarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DC82EF6A8430075D61D /* Alarm.swift */; };
 		4D7D8DD22EF6A8510075D61D /* AlarmCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCB2EF6A8510075D61D /* AlarmCardView.swift */; };
+		4DA1C0DE2F0A000200A1B2C3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA1C0DE2F0A000100A1B2C3 /* SettingsView.swift */; };
 		4D7D8DD32EF6A8510075D61D /* AlarmRingingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCC2EF6A8510075D61D /* AlarmRingingView.swift */; };
 		4D7D8DD42EF6A8510075D61D /* CodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCD2EF6A8510075D61D /* CodeScannerView.swift */; };
 		4D7D8DD52EF6A8510075D61D /* MotivationPlaybackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCE2EF6A8510075D61D /* MotivationPlaybackView.swift */; };
@@ -71,6 +72,7 @@
 		4D7CEF902EF693E400FC721D /* OkimashoUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OkimashoUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		4D7D8DC82EF6A8430075D61D /* Alarm.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Alarm.swift; sourceTree = "<group>"; };
 		4D7D8DCB2EF6A8510075D61D /* AlarmCardView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlarmCardView.swift; sourceTree = "<group>"; };
+		4DA1C0DE2F0A000100A1B2C3 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		4D7D8DCC2EF6A8510075D61D /* AlarmRingingView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlarmRingingView.swift; sourceTree = "<group>"; };
 		4D7D8DCD2EF6A8510075D61D /* CodeScannerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CodeScannerView.swift; sourceTree = "<group>"; };
 		4D7D8DCE2EF6A8510075D61D /* MotivationPlaybackView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MotivationPlaybackView.swift; sourceTree = "<group>"; };
@@ -192,6 +194,7 @@
 				4DD2B3262EFC31590046973F /* SavedRecordingListView.swift */,
 				4D7D8DE52EF6F9420075D61D /* SavedCodeListView.swift */,
 				4D7D8DCB2EF6A8510075D61D /* AlarmCardView.swift */,
+				4DA1C0DE2F0A000100A1B2C3 /* SettingsView.swift */,
 				4D7D8DCC2EF6A8510075D61D /* AlarmRingingView.swift */,
 				4D7D8DCD2EF6A8510075D61D /* CodeScannerView.swift */,
 				4D7D8DCE2EF6A8510075D61D /* MotivationPlaybackView.swift */,
@@ -349,6 +352,7 @@
 				4DA1A2A3A4A5A6A700000001 /* AlarmSoundPlayer.swift in Sources */,
 				4D7D8DD42EF6A8510075D61D /* CodeScannerView.swift in Sources */,
 				4D7D8DD22EF6A8510075D61D /* AlarmCardView.swift in Sources */,
+				4DA1C0DE2F0A000200A1B2C3 /* SettingsView.swift in Sources */,
 				4D71AD492F09871100A50DC4 /* VolumeManager.swift in Sources */,
 				4D7CEF762EF693E200FC721D /* ContentView.swift in Sources */,
 				4D7D8DD72EF6A8510075D61D /* VoiceRecorderView.swift in Sources */,

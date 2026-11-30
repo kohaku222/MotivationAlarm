@@ -5,7 +5,8 @@
 //  AlarmKit（iOS 26+）でアラームを鳴らす仕組み。
 //
 //  しつこさの仕組み:
-//  1. 本アラーム: 毎日指定時刻に鳴る（システムが鳴らすので、タスクキル・集中モード・マナーモードでも鳴る）
+//  1. 本アラーム: 指定した曜日の指定時刻に鳴る（システムが鳴らすので、タスクキル・集中モード・マナーモードでも鳴る）
+//     くり返さないアラームは次の1回だけ日時指定で予約し、解除したらオフにする
 //  2. 追いかけアラーム: 本アラームの後に一定間隔で鳴る1回限りのアラームを事前に予約しておく
 //     （停止時の処理が動かなかった場合や、自動停止した場合の保険）
 //  3. 鳴らし直し: QRコード付きのアラームを解除せずに止めたら、少し後にもう一度鳴らす
@@ -39,14 +40,14 @@ final class AlarmScheduler: ObservableObject {
     nonisolated static let followUpCount = 10
     /// 追いかけアラームの間隔（秒）
     nonisolated static let followUpInterval: TimeInterval = 3 * 60
-    /// 解除せずに止めたとき、もう一度鳴らすまでの時間（秒）
-    static let reRingDelay: TimeInterval = 60
+    /// 解除せずに止めたとき、もう一度鳴らすまでの時間（秒）。設定の「猶予時間」
+    static var reRingDelay: TimeInterval { TimeInterval(AppSettings.graceSeconds) }
     /// 最後のアラームが鳴り始めてから「鳴動時間帯」とみなす猶予（秒）
     static let windowGrace: TimeInterval = 5 * 60
     /// 解除直後に届いた古い「鳴動中」通知を無視する時間（秒）
     static let dismissGrace: TimeInterval = 10
-    /// QR 読み取り画面の制限時間（秒）。この間はアプリ内の音を止める
-    static let scanTimeLimit: TimeInterval = 30
+    /// QR 読み取り画面の制限時間（秒）。この間はアプリ内の音を止める。設定の「猶予時間」
+    static var scanTimeLimit: TimeInterval { TimeInterval(AppSettings.graceSeconds) }
     /// 緊急脱出画面の制限時間（秒）
     static let escapeTimeLimit: TimeInterval = 180
     /// 解除作業の制限時間が切れてから AlarmKit が鳴り始めるまでの余裕（秒）
@@ -118,8 +119,16 @@ final class AlarmScheduler: ObservableObject {
     }
 
     /// 解除が完了したとき。追いかけ・鳴らし直しを取り消して、次回分を予約し直す。
+    /// くり返さないアラームはオフにする。
     func didDismiss(_ alarm: Alarm) async {
-        log("解除完了: \(alarm.timeString) → 追いかけを取り消して次回分を予約")
+        var alarm = alarm
+        if alarm.isOneShot {
+            AlarmStorage.shared.updateAlarm(id: alarm.id) { $0.isEnabled = false }
+            alarm.isEnabled = false
+            log("解除完了: \(alarm.timeString)（1回だけ）→ オフにする")
+        } else {
+            log("解除完了: \(alarm.timeString) → 追いかけを取り消して次回分を予約")
+        }
         await serialized { await self.scheduleNow(alarm) }
     }
 
@@ -222,13 +231,18 @@ final class AlarmScheduler: ObservableObject {
         }
         cancelNow(appAlarmID: alarm.id)
 
-        // 1. 本アラーム（毎日）
-        let everyDay: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
-        let relative = AlarmKit.Alarm.Schedule.Relative(
-            time: .init(hour: alarm.hour, minute: alarm.minute),
-            repeats: .weekly(everyDay)
-        )
-        guard await scheduleKitAlarm(id: alarm.id, schedule: .relative(relative), for: alarm) else {
+        // 1. 本アラーム（選んだ曜日にくり返す。くり返さないなら次の1回だけ）
+        let mainSchedule: AlarmKit.Alarm.Schedule
+        if alarm.isOneShot {
+            mainSchedule = .fixed(nextFire)
+        } else {
+            let relative = AlarmKit.Alarm.Schedule.Relative(
+                time: .init(hour: alarm.hour, minute: alarm.minute),
+                repeats: .weekly(alarm.weekdays.sorted().map(Self.localeWeekday))
+            )
+            mainSchedule = .relative(relative)
+        }
+        guard await scheduleKitAlarm(id: alarm.id, schedule: mainSchedule, for: alarm) else {
             lastErrorMessage = "\(alarm.timeString) のアラームを予約できませんでした"
             return
         }
@@ -250,7 +264,7 @@ final class AlarmScheduler: ObservableObject {
         if record.followUpIDs.count == Self.followUpCount {
             lastErrorMessage = nil
         }
-        log("予約完了: \(alarm.timeString) 次回=\(nextFire.formatted()) 追いかけ=\(record.followUpIDs.count)件")
+        log("予約完了: \(alarm.timeString)（\(alarm.repeatDescription)）次回=\(nextFire.formatted()) 追いかけ=\(record.followUpIDs.count)件")
     }
 
     private func cancelNow(appAlarmID: UUID) {
@@ -266,7 +280,7 @@ final class AlarmScheduler: ObservableObject {
             log("⚠️ 後ろ倒し: 対応するアラームが見つかりません \(appAlarmID)")
             return
         }
-        // 鳴っているものを止め、予約済みの追いかけ・鳴らし直しを取り消す（本アラームの毎日の予約は残す）
+        // 鳴っているものを止め、予約済みの追いかけ・鳴らし直しを取り消す（本アラームのくり返しの予約は残す）
         try? manager.stop(id: appAlarmID)
         var record = records[appAlarmID] ?? Record(windowStart: Date())
         for id in record.followUpIDs {
@@ -321,7 +335,7 @@ final class AlarmScheduler: ObservableObject {
 
         // 鳴動時間帯の途中でアプリを開いた（＝まだ解除していない）なら、解除画面を出す
         let now = Date()
-        for alarm in storage.alarms where alarm.isEnabled {
+        for alarm in storage.alarms where alarm.isEnabled && !isRecentlyDismissed(alarm.id) {
             if let record = records[alarm.id],
                let start = record.windowStart, let end = record.windowEnd,
                start <= now, now <= end.addingTimeInterval(Self.windowGrace) {
@@ -331,7 +345,17 @@ final class AlarmScheduler: ObservableObject {
             }
         }
 
-        for alarm in storage.alarms {
+        for var alarm in storage.alarms {
+            // くり返さないアラームが、アプリを開かないうちに鳴り終わっていたらオフにする
+            // （鳴動時間帯が過ぎていて、AlarmKit に本アラームの予約が残っていない場合だけ。許可がないときは判断しない）
+            if alarm.isOneShot, alarm.isEnabled, isAuthorized,
+               let end = records[alarm.id]?.windowEnd,
+               end.addingTimeInterval(Self.windowGrace) < now,
+               !kitAlarms.contains(where: { $0.id == alarm.id }) {
+                storage.updateAlarm(id: alarm.id) { $0.isEnabled = false }
+                alarm.isEnabled = false
+                log("1回だけのアラームが鳴り終わっていたのでオフにする: \(alarm.timeString)")
+            }
             await scheduleNow(alarm)
         }
 
@@ -422,11 +446,13 @@ final class AlarmScheduler: ObservableObject {
     }
 
     private func nextFireDate(for alarm: Alarm) -> Date? {
-        Calendar.current.nextDate(
-            after: Date(),
-            matching: DateComponents(hour: alarm.hour, minute: alarm.minute, second: 0),
-            matchingPolicy: .nextTime
-        )
+        alarm.nextFireDate(after: Date())
+    }
+
+    /// Calendar の weekday（1=日 〜 7=土）を AlarmKit の曜日に変換する
+    nonisolated private static func localeWeekday(_ weekday: Int) -> Locale.Weekday {
+        let days: [Locale.Weekday] = [.sunday, .monday, .tuesday, .wednesday, .thursday, .friday, .saturday]
+        return days[(weekday - 1) % 7]
     }
 
     private func saveRecords() {
