@@ -7,7 +7,7 @@
 | `support.md` | サポートページ（Web に公開して URL を使う） |
 | `review-notes.md` | 審査メモ（英語の文面と日本語訳） |
 | `review-test-qr.png` | 審査用のテスト QR（`OKIMASHO-REVIEW-TEST`）。審査メモに添付する |
-| `screenshots/iphone-6.3/` | iPhone 6.3インチ用（1206×2622）6枚。App Store Connect の「Dynamic Island搭載iPhone（中型ディスプレイ）」に入れる |
+| `screenshots/iphone-6.3/` | iPhone 6.3インチ用（1206×2622）6枚（コンセプトを伝える物語仕立て）。App Store Connect の「Dynamic Island搭載iPhone（中型ディスプレイ）」に入れる |
 | `screenshots/ipad-13/` | iPad 13インチ用（2064×2752）6枚 |
 
 決めたこと（2026-11-30）: iPhone と iPad の両方に対応、カテゴリはライフスタイル、最初は EU と中国本土を外す、アイコンは今の手描きのまま（アップデートでいつでも変えられる）。
@@ -27,7 +27,7 @@
 
 ## スクショを撮り直す
 
-UI テスト `AppStoreScreenshots`（`OkimashoUITests/OkimashoUITests.swift`）が、見本データを入れて6画面を撮る。ふだんのテストでは飛ばされる。
+UI テスト `AppStoreScreenshots`（`OkimashoUITests/OkimashoUITests.swift`）が、見本データを入れて8画面を撮る。ふだんのテストでは飛ばされる。
 
 ```sh
 SP=/tmp/okimasho-shots  # 作業用の一時フォルダ
@@ -37,8 +37,21 @@ TEST_RUNNER_OKIMASHO_SCREENSHOTS=1 xcodebuild test -project Okimasho.xcodeproj -
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO \
   -only-testing:OkimashoUITests/AppStoreScreenshots -resultBundlePath $SP/iphone.xcresult
 xcrun xcresulttool export attachments --path $SP/iphone.xcresult --output-path $SP/raw_iphone
+```
+
+### iPhone（`screenshots/iphone-6.3/`）
+
+「やる気のあった昨日の自分が、今朝の自分を起こす」を伝える6枚（昨日の自分が今朝の自分を起こす → 夜に録音 → 布団では止まらない → QR を読むと昨日の自分の声 → 起床前ロック → 3ステップ）。生のスクショのうち `2_ringing` `3_lock` `7_recorder` `8_playback` を、manifest.json を見て `ringing.png` `lock.png` `recorder.png` `playback.png` に名前を変えてから書き出す。文言とレイアウトは `scripts/appstore/story/template.html`。
+
+```sh
+uv run --with pillow python scripts/appstore/story/render.py $SP/raw_iphone docs/appstore/screenshots/iphone-6.3
+```
+
+### iPad（`screenshots/ipad-13/`、機能を並べた旧デザイン）
+
+```sh
 # manifest.json の名前（1_home など）に合わせて PNG の名前を変えてから、見出しを付ける
-uv run --with pillow python scripts/appstore/compose_screenshots.py $SP/raw_iphone docs/appstore/screenshots/iphone-6.3
+uv run --with pillow python scripts/appstore/compose_screenshots.py $SP/raw_ipad docs/appstore/screenshots/ipad-13
 ```
 
 見出しの文言は `scripts/appstore/compose_screenshots.py` の `SHOTS` で変える。テスト QR は `scripts/appstore/make_review_qr.py` で作り直せる。
