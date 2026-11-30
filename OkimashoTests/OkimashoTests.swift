@@ -89,8 +89,8 @@ final class OkimashoTests: XCTestCase {
     }
 
     /// 指定した時刻に鳴るアラーム
-    private func alarm(hour: Int, minute: Int, weekdays: Set<Int>, isEnabled: Bool = true) -> Alarm {
-        Alarm(time: date(2026, 1, 1, hour, minute), isEnabled: isEnabled, weekdays: weekdays)
+    private func alarm(hour: Int, minute: Int, weekdays: Set<Int>, isEnabled: Bool = true, qrCode: String? = "qr") -> Alarm {
+        Alarm(time: date(2026, 1, 1, hour, minute), isEnabled: isEnabled, qrCode: qrCode, weekdays: weekdays)
     }
 
     // 2026-11-30 は月曜日
@@ -152,6 +152,12 @@ final class OkimashoTests: XCTestCase {
         XCTAssertFalse(off.isLocked(at: date(2026, 11, 30, 6, 30), leadTime: 3600, calendar: calendar))
         let on = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
         XCTAssertFalse(on.isLocked(at: date(2026, 11, 30, 6, 30), leadTime: 0, calendar: calendar))
+    }
+
+    func testNotLockedWithoutQRCode() {
+        // QR なしのアラームは鳴っても1タップで止まる普通のアラームなので、事前にロックしない
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
+        XCTAssertFalse(a.isLocked(at: date(2026, 11, 30, 6, 30), leadTime: 3600, calendar: calendar))
     }
 
     func testNotLockedOnDayWhenAlarmDoesNotRing() {

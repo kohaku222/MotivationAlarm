@@ -84,10 +84,11 @@ struct Alarm: Identifiable, Codable {
         }.min()
     }
 
-    /// 起床前ロック中か（オンで、次に鳴るまで leadTime 以内）。
+    /// 起床前ロック中か（QR 付きでオン、次に鳴るまで leadTime 以内）。
     /// ロック中は、オフ・削除・時刻やQRの変更に QR か緊急脱出が必要になる。
+    /// QR なしのアラームは鳴っても1タップで止まる普通のアラームなので、ロックしない。
     func isLocked(at now: Date, leadTime: TimeInterval, calendar: Calendar = .current) -> Bool {
-        guard isEnabled, leadTime > 0, let next = nextFireDate(after: now, calendar: calendar) else {
+        guard isEnabled, hasQRCode, leadTime > 0, let next = nextFireDate(after: now, calendar: calendar) else {
             return false
         }
         return next.timeIntervalSince(now) <= leadTime

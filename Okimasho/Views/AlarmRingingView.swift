@@ -316,7 +316,7 @@ struct EmergencyEscapeView: View {
 
 // MARK: - 起床前ロックの解除
 
-/// 起床前ロック中のアラームを変更する前に出す画面。QR のスキャンか緊急脱出でロックを外す。
+/// 起床前ロック中のアラーム（QR 付きのみ）を変更する前に出す画面。QR のスキャンか緊急脱出でロックを外す。
 struct LockUnlockView: View {
     let alarm: Alarm
     var onUnlock: () -> Void
@@ -338,7 +338,7 @@ struct LockUnlockView: View {
                 Text("起床前ロック中")
                     .font(.title2.bold())
 
-                Text("\(alarm.timeString) のアラームが近いので、オフ・削除・変更するには\(alarm.hasQRCode ? "QRのスキャンか" : "")緊急脱出が必要です。\n二度寝を防ぐための仕組みです。")
+                Text("\(alarm.timeString) のアラームが近いので、オフ・削除・変更するにはQRのスキャンか緊急脱出が必要です。\n二度寝を防ぐための仕組みです。")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
@@ -347,30 +347,22 @@ struct LockUnlockView: View {
                 Spacer()
 
                 VStack(spacing: 12) {
-                    if alarm.hasQRCode {
-                        Button {
-                            showScanner = true
-                        } label: {
-                            Label("QRをスキャンして解除", systemImage: "qrcode.viewfinder")
-                                .font(.headline)
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .padding()
-                                .background(Color.blue)
-                                .cornerRadius(16)
-                        }
-                    }
                     Button {
-                        showEscape = true
+                        showScanner = true
                     } label: {
-                        Text("緊急脱出（\(EscapeCode.length)文字を入力）")
-                            .font(alarm.hasQRCode ? .subheadline : .headline)
-                            .foregroundColor(alarm.hasQRCode ? .secondary : .white)
+                        Label("QRをスキャンして解除", systemImage: "qrcode.viewfinder")
+                            .font(.headline)
+                            .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .padding()
-                            .background(alarm.hasQRCode ? Color.clear : Color.orange)
+                            .background(Color.blue)
                             .cornerRadius(16)
                     }
+                    Button("QRが手元にない（緊急脱出・\(EscapeCode.length)文字を入力）") {
+                        showEscape = true
+                    }
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
                 }
                 .padding(.horizontal, 32)
                 .padding(.bottom, 32)
