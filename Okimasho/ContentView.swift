@@ -34,7 +34,6 @@ struct ContentView: View {
     @State private var showDeleteQRConfirm = false       // QR削除確認
 
     // 設定・起床前ロック
-    @State private var showSettings = false
     @AppStorage(AppSettings.lockLeadMinutesKey) private var lockLeadMinutes = AppSettings.defaultLockLeadMinutes
     @State private var unlockingAlarm: Alarm? = nil              // ロック解除画面を出しているアラーム
     @State private var pendingLockedAction: (() -> Void)? = nil  // ロックが外れたら実行する操作
@@ -162,15 +161,17 @@ struct ContentView: View {
             // 追加ボタン（常に表示）
             VStack {
                 Spacer()
-                addButton
-                    .padding(.bottom, 40)
+                // 右下に置く（カードの中身に重ならないように）
+                HStack {
+                    Spacer()
+                    addButton
+                }
+                .padding(.trailing, 20)
+                .padding(.bottom, 16)
             }
         }
         .sheet(isPresented: $showSetAlarm) {
             AlarmEditorView(title: "アラームを追加", onSave: createAlarm)
-        }
-        .sheet(isPresented: $showSettings) {
-            SettingsView()
         }
         // 起床前ロックの解除。外れたら、止めていた操作を実行する
         .sheet(item: $unlockingAlarm, onDismiss: {
@@ -352,15 +353,6 @@ struct ContentView: View {
             }
 
             Spacer()
-
-            Button {
-                showSettings = true
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 18))
-                    .foregroundColor(.secondary)
-            }
-            .accessibilityLabel("設定")
         }
     }
 
@@ -507,7 +499,6 @@ struct ContentView: View {
         showSetAlarm = false
         showEditAlarm = false
         showQRScanner = false
-        showSettings = false
         showVoiceActionSheet = false
         showRecordedActionSheet = false
         showDirectRecorder = false

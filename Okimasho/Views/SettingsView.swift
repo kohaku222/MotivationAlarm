@@ -2,7 +2,7 @@
 //  SettingsView.swift
 //  Okimasho
 //
-//  アプリ全体の設定（起床前ロック・猶予時間）と、その設定画面。
+//  アプリ全体の設定（起床前ロック・猶予時間）と、下のタブの「設定」画面。
 //
 
 import SwiftUI
@@ -60,7 +60,7 @@ enum AppSettings {
 // MARK: - 設定画面
 
 struct SettingsView: View {
-    @Environment(\.dismiss) private var dismiss
+    @State private var showSetupGuide = false
     @ObservedObject private var alarmStorage = AlarmStorage.shared
     @AppStorage(AppSettings.lockLeadMinutesKey) private var lockLeadMinutes = AppSettings.defaultLockLeadMinutes
     @AppStorage(AppSettings.graceSecondsKey) private var graceSeconds = AppSettings.defaultGraceSeconds
@@ -99,36 +99,63 @@ struct SettingsView: View {
                 }
 
                 Section {
-                    Picker("起床前ロック", selection: guarded($lockLeadMinutes)) {
+                    Picker("ロックを始める時間", selection: guarded($lockLeadMinutes)) {
                         ForEach(AppSettings.lockLeadOptions, id: \.self) { minutes in
                             Text(AppSettings.lockLeadLabel(minutes)).tag(minutes)
                         }
                     }
+                } header: {
+                    Label("起床前ロック", systemImage: "lock.fill")
                 } footer: {
-                    Text("鳴る時刻のこの時間前から、アラームのオフ・削除・時刻やQRの変更に、QRのスキャンか緊急脱出が必要になります。早く目が覚めて、鳴る前に切って二度寝するのを防ぎます。")
+                    Text("QRを登録したアラームは、鳴る時刻のこの時間前から、オフ・削除・時刻やQRの変更に、QRのスキャンか緊急脱出が必要になります。早く目が覚めて、鳴る前に切って二度寝するのを防ぎます。")
                 }
                 .disabled(isLocked)
 
                 Section {
-                    Picker("鳴り直すまでの時間", selection: guarded($graceSeconds)) {
+                    Picker("猶予時間", selection: guarded($graceSeconds)) {
                         ForEach(AppSettings.graceOptions, id: \.self) { seconds in
                             Text(AppSettings.graceLabel(seconds)).tag(seconds)
                         }
                     }
+                } header: {
+                    Label("止めてから鳴り直すまで", systemImage: "arrow.clockwise")
                 } footer: {
                     Text("QRで解除せずにアラームを止めたとき、もう一度鳴るまでの時間です。QRを読み取っている間に音を止めておく時間も同じです。長くするほど、QRを遠くに置けます。")
                 }
                 .disabled(isLocked)
+
+                Section {
+                    Button {
+                        showSetupGuide = true
+                    } label: {
+                        Label("はじめての案内をもう一度見る", systemImage: "questionmark.circle")
+                    }
+                } header: {
+                    Text("使い方")
+                }
+
+                Section {
+                    LabeledContent("バージョン", value: appVersion)
+                } header: {
+                    Text("このアプリについて")
+                }
             }
             }
             .navigationTitle("設定")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("閉じる") { dismiss() }
-                }
+        }
+        .fullScreenCover(isPresented: $showSetupGuide) {
+            SetupGuideView {
+                showSetupGuide = false
             }
         }
+    }
+
+    /// 「1.0 (1)」
+    private var appVersion: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "-"
+        let build = info?["CFBundleVersion"] as? String ?? "-"
+        return "\(version) (\(build))"
     }
 }
 

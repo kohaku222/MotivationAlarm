@@ -28,7 +28,15 @@ struct OkimashoApp: App {
     var body: some Scene {
         WindowGroup {
             ZStack {
-                ContentView()
+                // 下のタブ: アラーム一覧と設定
+                TabView {
+                    Tab("アラーム", systemImage: "alarm.fill") {
+                        ContentView()
+                    }
+                    Tab("設定", systemImage: "gearshape.fill") {
+                        SettingsView()
+                    }
+                }
 
                 // アラーム鳴動画面（フルスクリーンオーバーレイ）
                 // ringingAlarmIdがあればタスクキル後も表示
