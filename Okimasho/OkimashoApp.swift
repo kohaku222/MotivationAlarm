@@ -37,6 +37,8 @@ struct OkimashoApp: App {
                         SettingsView()
                     }
                 }
+                // iPad でも iPhone と同じく、タブを画面の下に出す（iPad の標準は上）
+                .environment(\.horizontalSizeClass, .compact)
 
                 // アラーム鳴動画面（フルスクリーンオーバーレイ）
                 // ringingAlarmIdがあればタスクキル後も表示
