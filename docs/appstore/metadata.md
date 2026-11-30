@@ -16,7 +16,7 @@ App Store Connect の「App 情報」「バージョン情報」にそのまま�
 | 配信地域 | EU 27か国を除くすべて（最初は EU を外す。DSA で住所・電話の公開を求められるため） |
 | Bundle ID | com.shoike.Okimasho |
 | SKU | okimasho-ios |
-| 著作権 | © 2026 ［販売者名］ |
+| 著作権 | © 2026 SHO IKEDA |
 | プライバシーポリシー URL | ［privacy-policy.md を公開した URL］ |
 | サポート URL | ［support.md を公開した URL］ |
 
