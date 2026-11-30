@@ -198,4 +198,28 @@ final class AppStoreScreenshots: XCTestCase {
         XCTAssertTrue(app.navigationBars["設定"].waitForExistence(timeout: 5))
         shot("6_settings")
     }
+
+    /// 夜: 朝の自分に向けて録音する画面
+    func test7Recorder() {
+        launch(alarms: homeAlarms)
+        app.buttons["声を録音"].firstMatch.tap()
+        app.buttons["新規録音"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["モチベーションメッセージ"].waitForExistence(timeout: 5))
+        shot("7_recorder")
+    }
+
+    /// 朝: 解除したあと、前の晩の自分の声が流れる画面（緊急脱出を最後まで入力して出す）
+    func test8Playback() {
+        launch(alarms: homeAlarms, ringing: morningID)
+        app.buttons["コードが手元にない（緊急脱出）"].firstMatch.tap()
+        let codeText = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "^[a-z0-9]{5}( [a-z0-9]{1,5})+$")).firstMatch
+        XCTAssertTrue(codeText.waitForExistence(timeout: 5))
+        let keyboardTip = app.buttons["Continue"]
+        if keyboardTip.waitForExistence(timeout: 1) {
+            keyboardTip.tap()
+        }
+        app.textFields.firstMatch.typeText(codeText.label.replacingOccurrences(of: " ", with: ""))
+        XCTAssertTrue(app.staticTexts["あなたからのメッセージです"].waitForExistence(timeout: 10))
+        shot("8_playback")
+    }
 }
