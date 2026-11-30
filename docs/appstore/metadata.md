@@ -16,9 +16,9 @@ App Store Connect の「App 情報」「バージョン情報」にそのまま�
 | 配信地域 | EU 27か国を除くすべて（最初は EU を外す。DSA で住所・電話の公開を求められるため） |
 | Bundle ID | com.shoike.Okimasho |
 | SKU | okimasho-ios |
-| 著作権 | © 2026 ［販売者名］ |
-| プライバシーポリシー URL | ［privacy-policy.md を公開した URL］ |
-| サポート URL | ［support.md を公開した URL］ |
+| 著作権 | © 2026 SHO IKEDA |
+| プライバシーポリシー URL | https://towering-trillium-a8b.notion.site/sho-42884dd756c7812eb80ccbb7cc8c1965 |
+| サポート URL | https://towering-trillium-a8b.notion.site/sho-42884dd756c781c99298d1a9b7da52a1 |
 
 ## プロモーション用テキスト（170文字まで。審査なしでいつでも変えられる）
 

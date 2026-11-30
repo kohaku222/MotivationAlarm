@@ -29,4 +29,4 @@
 
 ## プライバシーポリシー
 
-［privacy-policy.md を公開した URL］
+https://towering-trillium-a8b.notion.site/sho-42884dd756c7812eb80ccbb7cc8c1965
