@@ -38,6 +38,10 @@ struct ContentView: View {
     @State private var unlockingAlarm: Alarm? = nil              // ロック解除画面を出しているアラーム
     @State private var pendingLockedAction: (() -> Void)? = nil  // ロックが外れたら実行する操作
     @State private var didUnlock = false
+    /// ロックを外したアラームの録音（外したあとに再生する）
+    @State private var unlockedVoiceURL: URL? = nil
+    /// ロック解除後に再生中の録音
+    @State private var unlockPlaybackURL: URL? = nil
     /// ロックを外したアラームと、その許可の期限（確定するまでの間に再ロックされないように）
     @State private var unlockGrant: (id: UUID, expires: Date)? = nil
     /// ロックを外してから、変更を確定できる時間
@@ -175,15 +179,43 @@ struct ContentView: View {
         }
         // 起床前ロックの解除。外れたら、止めていた操作を実行する
         .sheet(item: $unlockingAlarm, onDismiss: {
-            if didUnlock {
-                pendingLockedAction?()
+            if didUnlock, let url = unlockedVoiceURL {
+                // 録音があれば先に流し、聞き終えてから元の操作に進む
+                print("🔓 起床前ロック解除 → 録音を再生: \(url.lastPathComponent)")
+                unlockPlaybackURL = url
+            } else {
+                if didUnlock {
+                    pendingLockedAction?()
+                }
+                pendingLockedAction = nil
             }
-            pendingLockedAction = nil
             didUnlock = false
+            unlockedVoiceURL = nil
         }) { alarm in
             LockUnlockView(alarm: alarm) {
                 didUnlock = true
                 unlockGrant = (alarm.id, Date().addingTimeInterval(unlockGrantDuration))
+                unlockedVoiceURL = alarm.voiceRecordingURL.flatMap {
+                    FileManager.default.fileExists(atPath: $0.path) ? $0 : nil
+                }
+            }
+        }
+        // ロック解除後の録音再生。閉じたら止めていた操作を実行する
+        .fullScreenCover(isPresented: Binding(
+            get: { unlockPlaybackURL != nil },
+            set: { if !$0 { unlockPlaybackURL = nil } }
+        ), onDismiss: {
+            // 録音を聞いている間に許可の期限が切れないよう、ここから数え直す
+            if let id = unlockGrant?.id {
+                unlockGrant = (id, Date().addingTimeInterval(unlockGrantDuration))
+            }
+            pendingLockedAction?()
+            pendingLockedAction = nil
+        }) {
+            if let url = unlockPlaybackURL {
+                MotivationPlaybackView(audioURL: url) {
+                    unlockPlaybackURL = nil
+                }
             }
         }
         // 鳴り始めたら開いている画面をすべて閉じ、鳴動画面を出す（シート越しに削除・変更させない）
@@ -497,6 +529,9 @@ struct ContentView: View {
     }
 
     private func closeAllSheets() {
+        // 鳴り始めたら、ロック解除後に保留していた操作（オフにする等）は実行しない
+        pendingLockedAction = nil
+        unlockPlaybackURL = nil
         showSetAlarm = false
         showEditAlarm = false
         showQRScanner = false

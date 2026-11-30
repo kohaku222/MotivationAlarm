@@ -48,8 +48,10 @@ final class AlarmScheduler: ObservableObject {
     static let dismissGrace: TimeInterval = 10
     /// QR 読み取り画面の制限時間（秒）。この間はアプリ内の音を止める。設定の「猶予時間」
     static var scanTimeLimit: TimeInterval { TimeInterval(AppSettings.graceSeconds) }
-    /// 緊急脱出画面の制限時間（秒）
-    static let escapeTimeLimit: TimeInterval = 180
+    /// 緊急脱出: 正しく1文字進んでから、音が鳴り出すまでの時間（秒）
+    static let escapeQuietTime: TimeInterval = 15
+    /// 緊急脱出中に AlarmKit の追いかけを後ろ倒しする幅（秒）。残りが半分を切ったら延ばし直す
+    static let escapeHoldChunk: TimeInterval = 120
     /// 解除作業の制限時間が切れてから AlarmKit が鳴り始めるまでの余裕（秒）
     static let holdOffMargin: TimeInterval = 10
     /// アラーム音（バンドル内のファイル名）

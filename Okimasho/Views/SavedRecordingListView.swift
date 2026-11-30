@@ -11,6 +11,9 @@ struct SavedRecordingListView: View {
     @Environment(\.dismiss) var dismiss
     @StateObject private var recordingStorage = SavedRecordingStorage.shared
     @StateObject private var audioManager = AudioManager.shared
+    @ObservedObject private var alarmStorage = AlarmStorage.shared
+    /// 使用中で削除できないときの説明
+    @State private var undeletableMessage: String?
 
     var onSelect: (URL) -> Void  // 選択時にURLを返す
 
@@ -31,8 +34,10 @@ struct SavedRecordingListView: View {
                     // 録音一覧
                     List {
                         ForEach(recordingStorage.savedRecordings) { recording in
+                            let usingAlarms = alarmStorage.alarmsUsing(recording: recording.fileName)
                             SavedRecordingRow(
                                 recording: recording,
+                                usedAlarmTimes: usingAlarms.map(\.timeString),
                                 isPlaying: playingRecordingId == recording.id && audioManager.isPlaying,
                                 onSelect: {
                                     if let url = recording.fileURL {
@@ -48,8 +53,13 @@ struct SavedRecordingListView: View {
                                     newRecordingName = recording.name
                                 },
                                 onDelete: {
-                                    recordingToDelete = recording
-                                    showDeleteConfirm = true
+                                    if usingAlarms.isEmpty {
+                                        recordingToDelete = recording
+                                        showDeleteConfirm = true
+                                    } else {
+                                        let times = usingAlarms.map(\.timeString).joined(separator: "、")
+                                        undeletableMessage = "「\(recording.name)」は \(times) のアラームで使用中です。先にそのアラームの録音を外すか、別の録音に変えてください。"
+                                    }
                                 }
                             )
                         }
@@ -141,6 +151,14 @@ struct SavedRecordingListView: View {
             } message: {
                 Text("「\(recordingToDelete?.name ?? "")」を削除しますか？\n録音ファイルも削除されます。")
             }
+            .alert("削除できません", isPresented: Binding(
+                get: { undeletableMessage != nil },
+                set: { if !$0 { undeletableMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(undeletableMessage ?? "")
+            }
             .onDisappear {
                 stopPlaybackIfNeeded()
             }
@@ -214,6 +232,7 @@ struct SavedRecordingListView: View {
 
 struct SavedRecordingRow: View {
     let recording: SavedRecording
+    var usedAlarmTimes: [String] = []
     let isPlaying: Bool
     var onSelect: () -> Void
     var onPlay: () -> Void
@@ -251,6 +270,12 @@ struct SavedRecordingRow: View {
                     Text(recording.createdAtString)
                         .font(.caption)
                         .foregroundColor(.secondary)
+                }
+
+                if !usedAlarmTimes.isEmpty {
+                    Label("使用中: \(usedAlarmTimes.joined(separator: "、"))", systemImage: "alarm")
+                        .font(.caption)
+                        .foregroundColor(.orange)
                 }
             }
 

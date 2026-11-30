@@ -46,6 +46,15 @@ class AlarmStorage: ObservableObject {
         alarms.filter { $0.qrCode == code }
     }
 
+    /// 指定した録音ファイルを使っているアラーム（オフのものも含む）
+    func alarmsUsing(recording fileName: String) -> [Alarm] {
+        Self.alarms(in: alarms, usingRecording: fileName)
+    }
+
+    static func alarms(in alarms: [Alarm], usingRecording fileName: String) -> [Alarm] {
+        alarms.filter { $0.voiceRecordingURL?.lastPathComponent == fileName }
+    }
+
     // 鳴動状態かどうか（後方互換性のため）
     var isRinging: Bool {
         ringingAlarmId != nil

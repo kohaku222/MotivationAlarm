@@ -163,6 +163,8 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
     // MARK: - Private
 
     private func startVibration() {
+        // 一時停止と再開をくり返してもタイマーが増えないように、前のものを止めてから作る
+        vibrationTimer?.invalidate()
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
         vibrationTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
             if self?.isPlaying == true {

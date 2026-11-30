@@ -38,6 +38,56 @@ final class OkimashoTests: XCTestCase {
         XCTAssertTrue(AlarmStorage.alarms(in: [a], using: "fridge").isEmpty)
     }
 
+    // MARK: - 使用中の録音
+
+    func testAlarmsUsingRecordingMatchesByFileName() {
+        // アラームは録音のフルパスを持つが、端末内の場所が変わってもファイル名で判定する
+        let a = Alarm(time: Date(), voiceRecordingURL: URL(fileURLWithPath: "/old/path/rec_1.m4a"))
+        let b = Alarm(time: Date(), isEnabled: false, voiceRecordingURL: URL(fileURLWithPath: "/new/path/rec_1.m4a"))
+        let c = Alarm(time: Date(), voiceRecordingURL: URL(fileURLWithPath: "/new/path/rec_2.m4a"))
+        let d = Alarm(time: Date())
+
+        let result = AlarmStorage.alarms(in: [a, b, c, d], usingRecording: "rec_1.m4a")
+
+        XCTAssertEqual(result.map(\.id), [a.id, b.id])
+    }
+
+    func testDecodingRebasesRecordingURLToCurrentDocuments() throws {
+        // アプリの更新・入れ直しで保存場所が変わっても、ファイル名から今の Documents を指す
+        let old = Alarm(time: Date(), voiceRecordingURL: URL(fileURLWithPath: "/var/old-container/Documents/rec_1.m4a"))
+        let data = try JSONEncoder().encode(old)
+
+        let decoded = try JSONDecoder().decode(Alarm.self, from: data)
+
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        XCTAssertEqual(decoded.voiceRecordingURL, documents.appendingPathComponent("rec_1.m4a"))
+    }
+
+    // MARK: - 緊急脱出の静かな時間
+
+    func testEscapeQuietWindowExtendsOnlyWhenProgressIsMade() {
+        let start = Date(timeIntervalSince1970: 0)
+        var window = EscapeQuietWindow(limit: 15, start: start)
+        XCTAssertEqual(window.remaining(at: start), 15)
+
+        // 10秒後に2文字正しく進んだ → そこから15秒
+        XCTAssertTrue(window.registerProgress(correctCount: 2, at: start.addingTimeInterval(10)))
+        XCTAssertEqual(window.remaining(at: start.addingTimeInterval(10)), 15)
+
+        // 間違えた・消した（正しい文字数が増えない）→ 延びない
+        XCTAssertFalse(window.registerProgress(correctCount: 2, at: start.addingTimeInterval(20)))
+        XCTAssertFalse(window.registerProgress(correctCount: 1, at: start.addingTimeInterval(21)))
+        XCTAssertEqual(window.remaining(at: start.addingTimeInterval(21)), 4)
+
+        // 消したあと打ち直しても、一番進んだところを超えるまでは延びない
+        XCTAssertFalse(window.registerProgress(correctCount: 2, at: start.addingTimeInterval(22)))
+        XCTAssertTrue(window.registerProgress(correctCount: 3, at: start.addingTimeInterval(23)))
+
+        // 時間切れ
+        XCTAssertTrue(window.isExpired(at: start.addingTimeInterval(23 + 15)))
+        XCTAssertEqual(window.remaining(at: start.addingTimeInterval(100)), 0)
+    }
+
     // MARK: - 緊急脱出の文字列
 
     func testEscapeCodeHasFixedLengthAndUnambiguousCharacters() {

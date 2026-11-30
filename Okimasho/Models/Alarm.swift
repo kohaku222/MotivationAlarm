@@ -129,7 +129,12 @@ extension Alarm {
         id = try container.decode(UUID.self, forKey: .id)
         time = try container.decode(Date.self, forKey: .time)
         isEnabled = try container.decode(Bool.self, forKey: .isEnabled)
-        voiceRecordingURL = try container.decodeIfPresent(URL.self, forKey: .voiceRecordingURL)
+        // 録音は Documents に置いている。アプリの更新・入れ直しで保存場所のパスが変わるので、
+        // 保存されていたフルパスではなく、ファイル名から今の Documents の場所を組み立て直す
+        voiceRecordingURL = try container.decodeIfPresent(URL.self, forKey: .voiceRecordingURL).map {
+            FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+                .appendingPathComponent($0.lastPathComponent)
+        }
         qrCode = try container.decodeIfPresent(String.self, forKey: .qrCode)
         label = try container.decodeIfPresent(String.self, forKey: .label)
         // 範囲外の値は捨てる（壊れたデータで曜日の変換が落ちないように）
