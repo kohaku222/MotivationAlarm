@@ -14,6 +14,9 @@ App Store Connect の「App 情報」「バージョン情報」にそのまま�
 | 年齢制限 | 4+（質問はすべて「なし」） |
 | 価格 | 無料 |
 | 配信地域 | EU 27か国と中国本土を除くすべて（EU は DSA で住所・電話の公開を求められるため。中国本土は AI 生成コンテンツの申告とセキュリティ評価の報告書が必要なため） |
+| Mac・Vision Pro での配信 | しない（AlarmKit とカメラが要なので、まともに動かないため） |
+| リリース方法 | 手動でリリース（承認後、自分で「リリース」を押した時点で公開） |
+| App ID（App Store Connect） | 6840905661 |
 | Bundle ID | com.shoike.Okimasho |
 | SKU | okimasho-ios |
 | 著作権 | © 2026 SHO IKEDA |
