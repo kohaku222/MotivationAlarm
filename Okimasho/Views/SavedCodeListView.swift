@@ -52,7 +52,7 @@ struct SavedCodeListView: View {
                                         showDeleteConfirm = true
                                     } else {
                                         let times = usingAlarms.map(\.timeString).joined(separator: "、")
-                                        undeletableMessage = "「\(savedCode.name)」は \(times) のアラームで使用中です。先にそのアラームのQR設定を外してください。"
+                                        undeletableMessage = "「\(savedCode.name)」は \(times) のアラームで使用中です。先にそのアラームのコード設定を外してください。"
                                     }
                                 }
                             )

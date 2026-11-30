@@ -156,16 +156,16 @@ struct AlarmCardView: View {
         if let name = savedCodeName {
             return name
         } else if alarm.hasQRCode {
-            return "QR設定済み"
+            return "コード設定済み"
         } else {
-            return "QRを登録"
+            return "QR・バーコード"
         }
     }
 
     /// QR・録音はどちらも任意。足りないものの使いみちを案内する
     private var hint: String? {
         if !alarm.hasQRCode {
-            return "QRを登録すると、布団から出てスキャンしないと止まらなくなります"
+            return "QRコードかバーコード（洗剤や本など身近なものでOK）を登録すると、布団から出てスキャンしないと止まらなくなります"
         } else if !alarm.hasVoiceRecording {
             return "声を録音すると、止めたあとに再生されます"
         }

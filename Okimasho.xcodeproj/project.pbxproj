@@ -11,6 +11,7 @@
 		4DA1A2A3A4A5A6A700000001 /* AlarmSoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA1A2A3A4A5A6A700000002 /* AlarmSoundPlayer.swift */; };
 		4D71AD492F09871100A50DC4 /* VolumeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D71AD482F09871100A50DC4 /* VolumeManager.swift */; };
 		4D71AD4F2F09A42000A50DC4 /* alarm.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4D71AD4E2F09A42000A50DC4 /* alarm.caf */; };
+		4DA1C0DE2F0A000400A1B2C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4DA1C0DE2F0A000300A1B2C3 /* PrivacyInfo.xcprivacy */; };
 		4D7CEF742EF693E200FC721D /* OkimashoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7CEF732EF693E200FC721D /* OkimashoApp.swift */; };
 		4D7CEF762EF693E200FC721D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7CEF752EF693E200FC721D /* ContentView.swift */; };
 		4D7CEF782EF693E400FC721D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4D7CEF772EF693E400FC721D /* Assets.xcassets */; };
@@ -60,6 +61,7 @@
 		4DE0E1E2E3E4E5E600000001 /* Okimasho.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Okimasho.entitlements; sourceTree = "<group>"; };
 		4D71AD482F09871100A50DC4 /* VolumeManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VolumeManager.swift; sourceTree = "<group>"; };
 		4D71AD4E2F09A42000A50DC4 /* alarm.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = alarm.caf; sourceTree = "<group>"; };
+		4DA1C0DE2F0A000300A1B2C3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4D7CEF702EF693E200FC721D /* Okimasho.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Okimasho.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D7CEF732EF693E200FC721D /* OkimashoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OkimashoApp.swift; sourceTree = "<group>"; };
 		4D7CEF752EF693E200FC721D /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -140,6 +142,7 @@
 			children = (
 				4DE0E1E2E3E4E5E600000001 /* Okimasho.entitlements */,
 				4D71AD4E2F09A42000A50DC4 /* alarm.caf */,
+				4DA1C0DE2F0A000300A1B2C3 /* PrivacyInfo.xcprivacy */,
 				4D7D8DDF2EF6A8EA0075D61D /* Info.plist */,
 				4D7D8DDB2EF6A8600075D61D /* Managers */,
 				4D7D8DD12EF6A8510075D61D /* Views */,
@@ -325,6 +328,7 @@
 				4D7CEF7B2EF693E400FC721D /* Preview Assets.xcassets in Resources */,
 				4D7CEF782EF693E400FC721D /* Assets.xcassets in Resources */,
 				4D71AD4F2F09A42000A50DC4 /* alarm.caf in Resources */,
+				4DA1C0DE2F0A000400A1B2C3 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -543,7 +547,7 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -574,7 +578,7 @@
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

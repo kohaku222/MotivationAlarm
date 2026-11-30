@@ -317,7 +317,7 @@ struct ContentView: View {
             Button("キャンセル", role: .cancel) {}
         }
         // QRコード削除確認ダイアログ
-        .alert("QRコードの設定を解除", isPresented: $showDeleteQRConfirm) {
+        .alert("コードの設定を解除", isPresented: $showDeleteQRConfirm) {
             Button("解除", role: .destructive) {
                 if let id = editingAlarmId {
                     commitGuarded(id: id) { deleteQRCode() }
@@ -325,7 +325,7 @@ struct ContentView: View {
             }
             Button("キャンセル", role: .cancel) {}
         } message: {
-            Text("このアラームからQRコードの設定を解除しますか？\nアラーム解除時にQRスキャンが不要になります。")
+            Text("このアラームからコード（QR・バーコード）の設定を解除しますか？\nアラームを止めるときにスキャンが不要になります。")
         }
     }
 
@@ -379,7 +379,7 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 Image(systemName: "moon.fill")
                     .foregroundColor(.blue)
-                Text("モチベーション目覚まし")
+                Text("起きまsho")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }

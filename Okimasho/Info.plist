@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>起きまsho</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSAlarmKitUsageDescription</key>
 	<string>設定した時刻に、アプリを閉じていても確実にアラームを鳴らすために使用します</string>
 	<key>NSCameraUsageDescription</key>

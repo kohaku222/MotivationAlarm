@@ -75,7 +75,7 @@ struct AlarmRingingView: View {
                         }
                         .padding(.horizontal, 40)
 
-                        Button("QRが手元にない（緊急脱出）") {
+                        Button("コードが手元にない（緊急脱出）") {
                             showEscape = true
                         }
                         .font(.footnote)
@@ -417,7 +417,7 @@ struct LockUnlockView: View {
                 Text("起床前ロック中")
                     .font(.title2.bold())
 
-                Text("\(alarm.timeString) のアラームが近いので、オフ・削除・変更するにはQRのスキャンか緊急脱出が必要です。\n二度寝を防ぐための仕組みです。")
+                Text("\(alarm.timeString) のアラームが近いので、オフ・削除・変更するには、登録したコードのスキャンか緊急脱出が必要です。\n二度寝を防ぐための仕組みです。")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
                     .multilineTextAlignment(.center)
@@ -429,7 +429,7 @@ struct LockUnlockView: View {
                     Button {
                         showScanner = true
                     } label: {
-                        Label("QRをスキャンして解除", systemImage: "qrcode.viewfinder")
+                        Label("コードをスキャンして解除", systemImage: "qrcode.viewfinder")
                             .font(.headline)
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
@@ -437,7 +437,7 @@ struct LockUnlockView: View {
                             .background(Color.blue)
                             .cornerRadius(16)
                     }
-                    Button("QRが手元にない（緊急脱出・\(EscapeCode.length)文字を入力）") {
+                    Button("コードが手元にない（緊急脱出・\(EscapeCode.length)文字を入力）") {
                         showEscape = true
                     }
                     .font(.footnote)

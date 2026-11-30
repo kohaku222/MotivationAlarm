@@ -376,7 +376,7 @@ final class AlarmScheduler: ObservableObject {
         let alert = AlarmPresentation.Alert(
             title: LocalizedStringResource(stringLiteral: title),
             secondaryButton: AlarmButton(
-                text: alarm.hasQRCode ? "QRで解除" : "アプリを開く",
+                text: alarm.hasQRCode ? "スキャンして解除" : "アプリを開く",
                 textColor: .white,
                 systemImageName: alarm.hasQRCode ? "qrcode.viewfinder" : "alarm"
             ),

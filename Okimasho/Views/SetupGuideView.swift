@@ -73,7 +73,7 @@ struct SetupGuideView: View {
                 .font(.largeTitle)
                 .fontWeight(.bold)
 
-            Text("確実に起きるためのアラームアプリです。\nQRコードをスキャンしないと止められません！")
+            Text("確実に起きるためのアラームアプリです。\nQRコードかバーコードをスキャンしないと止められません！")
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -160,7 +160,7 @@ struct SetupGuideView: View {
 
             VStack(spacing: 12) {
                 FeatureRow(icon: "mic.fill", color: .blue, text: "自分の声でモチベーションUP")
-                FeatureRow(icon: "qrcode", color: .orange, text: "QRスキャンで確実に起床")
+                FeatureRow(icon: "qrcode", color: .orange, text: "QR・バーコードのスキャンで確実に起床")
                 FeatureRow(icon: "bell.badge.fill", color: .red, text: "止めてもまた鳴る、二度寝防止")
             }
             .padding(.horizontal, 40)
