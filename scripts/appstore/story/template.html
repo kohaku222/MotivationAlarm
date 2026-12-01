@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Okimasho story screenshots</title>
 <style>
-  /* 1枚 = 1206×2622（App Store の 6.3インチ）。?n=1〜6 で表示する1枚を選ぶ */
+  /* 1枚 = 1206×2622（App Store の 6.3インチ）。?n=1〜6 で表示する1枚、?d=ipad で iPad 用（下のほうで上書き）にする */
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { width: 1206px; height: 2622px; overflow: hidden; }
   body { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; -webkit-font-smoothing: antialiased; }
@@ -121,6 +121,54 @@
   #s6 .st3 .when { color: #b4400a; }
   #s6 .notes { position: absolute; left: 60px; right: 60px; bottom: 150px; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
   #s6 .notes span { font-size: 34px; font-weight: 700; color: #2b3566; background: #fff; border-radius: 999px; padding: 18px 32px; }
+
+  /* ================= iPad（2064×2752）。?d=ipad で html に .ipad が付く ================= */
+  html.ipad, html.ipad body, .ipad .slide { width: 2064px; height: 2752px; }
+  .ipad .copy { top: 150px; padding: 0 160px; }
+  .ipad .eyebrow { font-size: 48px; padding: 20px 44px; margin-bottom: 50px; }
+  .ipad .eyebrow svg { width: 52px; height: 52px; }
+  .ipad h1 { font-size: 128px; }
+  .ipad .sub { font-size: 54px; margin-top: 44px; }
+  .ipad .phone { padding: 26px; border-radius: 84px; }
+  .ipad .phone img { border-radius: 60px; }
+  .ipad .bubble { font-size: 58px; padding: 48px 60px; border-radius: 56px; }
+  .ipad .bubble .who { font-size: 40px; }
+  .ipad .bubble .who svg { width: 50px; height: 50px; }
+  .ipad .chip { font-size: 46px; padding: 22px 42px; }
+  .ipad .chip svg { width: 50px; height: 50px; }
+  .ipad .tail-bl::after { left: 140px; } .ipad .tail-br::after { right: 140px; } .ipad .tail-tl::after { left: 140px; } .ipad .tail-tr::after { right: 140px; }
+
+  .ipad #s1 .b-hero { left: 330px; right: 330px; top: 860px; }
+  .ipad #s1 .p-night { width: 1000px; left: 80px; top: 1440px; transform: rotate(-5deg); }
+  .ipad #s1 .p-morning { width: 1040px; right: 70px; top: 1600px; transform: rotate(4deg); }
+  .ipad #s1 .c-night { left: 110px; top: 1330px; }
+  .ipad #s1 .c-morning { right: 90px; top: 1480px; }
+
+  .ipad #s2 .phone, .ipad #s3 .phone, .ipad #s5 .phone { width: 1560px; left: 252px; top: 960px; }
+  .ipad #s2 .b-rec { left: 120px; width: 1200px; top: 2330px; }
+
+  .ipad #s3 .b-sleepy { right: 90px; top: 900px; width: 720px; font-size: 62px; }
+  .ipad #s3 .b-sleepy .no { font-size: 44px; }
+  .ipad #s3 .route { left: 330px; right: 330px; top: 1960px; padding: 36px 60px; }
+  .ipad #s3 .route .pt { font-size: 46px; width: 380px; }
+  .ipad #s3 .route .pt small { font-size: 36px; }
+  .ipad #s3 .route .pt svg { width: 120px; height: 120px; }
+  .ipad #s3 .route .steps i { width: 28px; height: 28px; }
+
+  .ipad #s4 .b-voice { left: 260px; right: 260px; top: 920px; font-size: 56px; }
+  .ipad #s4 .wave { height: 80px; } .ipad #s4 .wave i { width: 14px; }
+  .ipad #s4 .phone { width: 1400px; left: 332px; top: 1420px; }
+
+  .ipad #s5 .phone { top: 1080px; }
+  .ipad #s5 .b-early { right: 90px; top: 1000px; width: 640px; font-size: 58px; }
+  .ipad #s5 .b-early .no { font-size: 42px; }
+
+  .ipad #s6 .steps { left: 260px; right: 260px; top: 900px; gap: 60px; }
+  .ipad #s6 .step { padding: 80px 70px; gap: 60px; }
+  .ipad #s6 .step .ic { width: 230px; height: 230px; } .ipad #s6 .step .ic svg { width: 130px; height: 130px; }
+  .ipad #s6 .step .when { font-size: 44px; } .ipad #s6 .step .what { font-size: 68px; } .ipad #s6 .step .how { font-size: 42px; }
+  .ipad #s6 .brand img { width: 150px; height: 150px; } .ipad #s6 .brand span { font-size: 66px; }
+  .ipad #s6 .notes { left: 200px; right: 200px; bottom: 170px; } .ipad #s6 .notes span { font-size: 42px; padding: 22px 40px; }
 </style>
 </head>
 <body>
@@ -243,7 +291,9 @@
 </section>
 
 <script>
-  const n = new URLSearchParams(location.search).get("n") || "1";
+  const q = new URLSearchParams(location.search);
+  const n = q.get("n") || "1";
+  document.documentElement.classList.add(q.get("d") || "iphone");
   document.getElementById("s" + n).classList.add("on");
   // 再生中の波形（決まった形にして、毎回同じ画像になるようにする）
   const hs = [18, 34, 52, 40, 60, 28, 46, 58, 36, 22, 44, 56, 30, 50, 38, 24, 48, 60, 34, 20, 42, 54, 28, 16, 30, 46, 36, 22];
