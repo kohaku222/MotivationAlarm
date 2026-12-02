@@ -80,7 +80,7 @@ struct SetupGuideView: View {
                 .font(.system(size: 80))
                 .foregroundColor(.blue)
 
-            Text("起きまshoへようこそ！")
+            Text("コエオキへようこそ！")
                 .font(.largeTitle)
                 .fontWeight(.bold)
 

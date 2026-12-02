@@ -7,9 +7,9 @@
 ## メモ欄に貼る文面（英語）
 
 ```
-Thank you for reviewing Okimasho.
+Thank you for reviewing KoeOki.
 
-Okimasho is an alarm clock that keeps ringing until the user scans a QR code or barcode they registered in advance (e.g. a code placed in the bathroom), so they have to get out of bed to stop it. Alarms are scheduled with AlarmKit. No account or sign-in is required, and no data leaves the device.
+KoeOki is an alarm clock that keeps ringing until the user scans a QR code or barcode they registered in advance (e.g. a code placed in the bathroom), so they have to get out of bed to stop it. Alarms are scheduled with AlarmKit. No account or sign-in is required, and no data leaves the device.
 
 HOW TO TEST
 1. On first launch, allow "Alarms & Timers".

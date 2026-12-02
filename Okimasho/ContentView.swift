@@ -402,7 +402,7 @@ struct ContentView: View {
             HStack(spacing: 8) {
                 Image(systemName: "moon.fill")
                     .foregroundColor(.blue)
-                Text("起きまsho")
+                Text("コエオキ")
                     .font(.subheadline)
                     .foregroundColor(.secondary)
             }
