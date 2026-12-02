@@ -33,6 +33,7 @@ UI テスト `AppStoreScreenshots`（`OkimashoUITests/OkimashoUITests.swift`）�
 SP=/tmp/okimasho-shots  # 作業用の一時フォルダ
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 # iPhone 17 Pro（6.3インチ。App Store Connect が求めるサイズ）と iPad Pro 13-inch で撮る。端末名は xcrun simctl list devices で確認
+# 撮る前にシミュレーターをライトモードにする（ダークモードのまま撮ってしまったことがある）: xcrun simctl ui <端末ID> appearance light
 TEST_RUNNER_OKIMASHO_SCREENSHOTS=1 xcodebuild test -project Okimasho.xcodeproj -scheme Okimasho \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' -parallel-testing-enabled NO \
   -only-testing:OkimashoUITests/AppStoreScreenshots -resultBundlePath $SP/iphone.xcresult
