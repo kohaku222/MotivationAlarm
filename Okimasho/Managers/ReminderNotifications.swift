@@ -232,30 +232,42 @@ final class ReminderNotifications: NSObject, ObservableObject {
 // MARK: - 通知のタップ・ボタン
 
 extension ReminderNotifications: UNUserNotificationCenterDelegate {
+    // async 版のデリゲートを使うと、iOS が「完了の合図」を裏のスレッドから UIKit に返し、
+    // 'Call must be made on main thread' で落ちる（2026-12-02 実機で確認）。
+    // そのため完了ハンドラ版を使い、処理と完了の合図をメインスレッドで行う
+
     /// アプリを開いているときも通知を出す
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+                                            willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async {
+            completionHandler([.banner, .sound])
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
+                                            didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
         let userInfo = response.notification.request.content.userInfo
         let action = response.actionIdentifier
         let alarmID = (userInfo["alarmID"] as? String).flatMap(UUID.init(uuidString:))
         let recordID = (userInfo["recordID"] as? String).flatMap(UUID.init(uuidString:))
-        await MainActor.run {
-            if let recordID {
-                if let result = WakeRecord.Result(rawValue: action) {
-                    // 通知のボタンで答えた（アプリは開かない）
-                    WakeRecordStorage.shared.setResult(result, for: recordID)
-                } else if action == UNNotificationDefaultActionIdentifier {
-                    pendingWakeQuestionID = recordID
+        print("🔔 [Reminder] 通知の応答: action=\(action) alarm=\(alarmID?.uuidString ?? "-") record=\(recordID?.uuidString ?? "-")")
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let recordID {
+                    if let result = WakeRecord.Result(rawValue: action) {
+                        // 通知のボタンで答えた（アプリは開かない）
+                        WakeRecordStorage.shared.setResult(result, for: recordID)
+                    } else if action == UNNotificationDefaultActionIdentifier {
+                        self.pendingWakeQuestionID = recordID
+                    }
+                } else if let alarmID, action == UNNotificationDefaultActionIdentifier {
+                    self.log("リマインドがタップされた → 録音画面を開く")
+                    self.pendingRecordAlarmID = alarmID
                 }
-            } else if let alarmID, action == UNNotificationDefaultActionIdentifier {
-                log("リマインドがタップされた → 録音画面を開く")
-                pendingRecordAlarmID = alarmID
             }
+            completionHandler()
         }
     }
 }
