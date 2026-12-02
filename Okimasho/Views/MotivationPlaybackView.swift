@@ -18,6 +18,10 @@ struct MotivationPlaybackView: View {
 
     var body: some View {
         ZStack {
+            // 下の画面が透けないよう、不透明な色を先に敷く
+            Color(.systemBackground)
+                .ignoresSafeArea()
+
             // 背景グラデーション
             LinearGradient(
                 colors: [

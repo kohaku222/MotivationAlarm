@@ -107,7 +107,7 @@ struct AlarmRingingView: View {
         .onAppear {
             isAnimating = true
             // 共有プレーヤーでアラーム開始（既に再生中なら何もしない）
-            soundPlayer.startAlarm()
+            soundPlayer.startAlarm(sound: alarm.sound)
         }
         .onDisappear {
             // タスクキル時は音声のみ停止（通知は継続）

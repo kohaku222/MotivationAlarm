@@ -25,15 +25,30 @@ struct OkimashoApp: App {
     // 初回セットアップガイド
     @State private var showSetupGuide = false
 
+    // 起きられたかの質問（通知を見逃したとき・通知をタップしたときにアプリで聞く）
+    @ObservedObject private var reminders = ReminderNotifications.shared
+    @State private var wakeQuestion: WakeRecord? = nil
+    /// 答えた直後の「取り消す」表示
+    @State private var answeredRecord: WakeRecord? = nil
+    /// 寝る前のリマインドから開いた録音画面のアラーム
+    @State private var bedtimeRecordAlarm: Alarm? = nil
+    /// 下のタブ（0: アラーム、1: 設定）
+    @State private var selectedTab = 0
+
+    init() {
+        // 通知のタップ・ボタンを受け取れるよう、起動直後に登録する
+        ReminderNotifications.shared.activate()
+    }
+
     var body: some Scene {
         WindowGroup {
             ZStack {
                 // 下のタブ: アラーム一覧と設定
-                TabView {
-                    Tab("アラーム", systemImage: "alarm.fill") {
+                TabView(selection: $selectedTab) {
+                    Tab("アラーム", systemImage: "alarm.fill", value: 0) {
                         ContentView()
                     }
-                    Tab("設定", systemImage: "gearshape.fill") {
+                    Tab("設定", systemImage: "gearshape.fill", value: 1) {
                         SettingsView()
                     }
                 }
@@ -45,7 +60,8 @@ struct OkimashoApp: App {
                 if let alarm = alarmStorage.ringingAlarm {
                     AlarmRingingView(alarm: alarm) {
                         // アラームが正式に解除された時
-                        let hasVoice = alarm.hasVoiceRecording
+                        // 声が流れるのはコード付きのアラームだけ（コードなしは、アプリを開かずに止められて流せないため）
+                        let hasVoice = alarm.hasQRCode && alarm.hasVoiceRecording
                         let voiceURL = alarm.voiceRecordingURL
                         print("🔔 アラーム解除: hasVoice=\(hasVoice), voiceURL=\(voiceURL?.absoluteString ?? "nil")")
                         alarmStorage.dismissAlarm()
@@ -54,6 +70,8 @@ struct OkimashoApp: App {
                             print("🎵 モチベーション再生開始: \(url.lastPathComponent)")
                             dismissedAlarmAudioURL = url
                             showMotivationPlayback = true
+                            // もう聞いた声になる → 次の夜に新しい声を勧める
+                            ReminderNotifications.shared.markPlayed(url)
                         } else {
                             print("⚠️ 音声なし、またはURLがnil - セッション終了")
                             // モチベーション再生がないのでここでセッション終了
@@ -79,6 +97,82 @@ struct OkimashoApp: App {
                     }
                     .transition(.opacity)
                     .zIndex(2)
+                }
+
+                // 答えた直後に数秒だけ「取り消す」を出す
+                if let record = answeredRecord {
+                    VStack {
+                        Spacer()
+                        HStack {
+                            Text("記録しました: \(record.result.label)")
+                            Spacer()
+                            Button("取り消す") {
+                                WakeRecordStorage.shared.setResult(.unanswered, for: record.id)
+                                answeredRecord = nil
+                                wakeQuestion = WakeRecordStorage.shared.record(id: record.id)
+                            }
+                            .fontWeight(.semibold)
+                        }
+                        .padding()
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(.horizontal)
+                        .padding(.bottom, 60)
+                    }
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .zIndex(3)
+                    .task(id: record.id) {
+                        try? await Task.sleep(for: .seconds(4))
+                        if answeredRecord?.id == record.id { answeredRecord = nil }
+                    }
+                }
+            }
+            .alert("今朝は起きられましたか？", isPresented: Binding(
+                get: { wakeQuestion != nil },
+                set: { if !$0 { wakeQuestion = nil } }
+            ), presenting: wakeQuestion) { record in
+                ForEach(WakeRecord.Result.answers, id: \.self) { result in
+                    Button(result.label, role: result == .skipped ? .cancel : nil) {
+                        answer(record, result)
+                    }
+                }
+            } message: { record in
+                Text("\(record.alarmTime)のアラームのあと、二度寝しなかったか記録します")
+            }
+            .animation(.easeInOut, value: answeredRecord?.id)
+            // 寝る前のリマインドをタップ → 次のアラームに声を録る
+            .sheet(item: $bedtimeRecordAlarm) { alarm in
+                VoiceRecorderView(
+                    existingURL: nil,
+                    title: "明日 \(alarm.timeString) の自分へ",
+                    message: "朝の自分に向けて、今夜の声を残しましょう。\nコードを読んだあとに流れます"
+                ) { url in
+                    alarmStorage.replaceVoice(id: alarm.id, with: url)
+                }
+            }
+            // 「明日のアラームが入っていません」をタップ → アラーム一覧へ
+            .onChange(of: reminders.pendingShowAlarms, initial: true) { _, show in
+                guard show else { return }
+                reminders.pendingShowAlarms = false
+                selectedTab = 0
+            }
+            .onChange(of: reminders.pendingRecordAlarmID, initial: true) { _, id in
+                guard let id else { return }
+                reminders.pendingRecordAlarmID = nil
+                guard !alarmStorage.isRinging else { return }
+                bedtimeRecordAlarm = alarmStorage.getAlarm(id: id)
+            }
+            // 鳴り始めたら録音画面は閉じる（鳴動画面の上に重ならないように）
+            .onChange(of: alarmStorage.ringingAlarmId) { _, id in
+                if id != nil {
+                    bedtimeRecordAlarm = nil
+                    wakeQuestion = nil
+                }
+            }
+            .onChange(of: reminders.pendingWakeQuestionID, initial: true) { _, id in
+                guard let id else { return }
+                reminders.pendingWakeQuestionID = nil
+                if let record = WakeRecordStorage.shared.record(id: id), record.result == .unanswered {
+                    wakeQuestion = record
                 }
             }
             .alert("ライブラリに保存しますか？", isPresented: $showSaveToLibraryPrompt) {
@@ -117,9 +211,23 @@ struct OkimashoApp: App {
                 guard phase == .active else { return }
                 Task {
                     await AlarmScheduler.shared.resyncAll()
+                    await ReminderNotifications.shared.refresh()
+                }
+                // 通知で答えていない「起きられた？」があれば聞く（鳴っている・声を流しているときは聞かない）
+                if !alarmStorage.isRinging, !showMotivationPlayback, wakeQuestion == nil,
+                   let record = WakeRecordStorage.shared.pendingQuestion(delay: ReminderNotifications.wakeCheckDelay) {
+                    wakeQuestion = record
                 }
             }
         }
+    }
+
+    /// 起きられたかの答えを記録し、残っている通知を消す
+    private func answer(_ record: WakeRecord, _ result: WakeRecord.Result) {
+        WakeRecordStorage.shared.setResult(result, for: record.id)
+        ReminderNotifications.shared.clearWakeCheck(for: record.id)
+        wakeQuestion = nil
+        answeredRecord = WakeRecordStorage.shared.record(id: record.id)
     }
 
     // 録音がライブラリに未保存かチェックして保存確認を表示

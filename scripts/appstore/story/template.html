@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>KoeOki story screenshots</title>
+<style>
+  /* 1枚 = 1206×2622（App Store の 6.3インチ）。?n=1〜6 で表示する1枚、?d=ipad で iPad 用（下のほうで上書き）にする */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1206px; height: 2622px; overflow: hidden; }
+  body { font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif; -webkit-font-smoothing: antialiased; }
+  .slide { display: none; position: relative; width: 1206px; height: 2622px; overflow: hidden; }
+  .slide.on { display: block; }
+
+  .copy { position: absolute; left: 0; right: 0; top: 150px; text-align: center; padding: 0 70px; z-index: 5; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 16px; font-size: 40px; font-weight: 700; letter-spacing: .04em;
+             padding: 16px 36px; border-radius: 999px; margin-bottom: 44px; }
+  .eyebrow svg { width: 44px; height: 44px; }
+  h1 { font-size: 104px; font-weight: 800; line-height: 1.24; letter-spacing: -.01em; }
+  .sub { font-size: 44px; font-weight: 500; line-height: 1.6; margin-top: 40px; }
+
+  .phone { position: absolute; background: #0d0f14; padding: 20px; border-radius: 118px;
+           box-shadow: 0 60px 120px rgba(10, 15, 40, .35), 0 0 0 3px rgba(255,255,255,.08) inset; }
+  .phone img { display: block; width: 100%; border-radius: 98px; }
+
+  .bubble { position: absolute; z-index: 6; background: #fff; color: #1b2033; border-radius: 48px; padding: 40px 48px;
+            font-size: 46px; font-weight: 700; line-height: 1.5; box-shadow: 0 30px 70px rgba(10, 15, 40, .28); }
+  .bubble .who { display: flex; align-items: center; gap: 14px; font-size: 32px; font-weight: 700; margin-bottom: 14px; }
+  .bubble .who svg { width: 42px; height: 42px; }
+  .bubble::after { content: ""; position: absolute; width: 56px; height: 56px; background: inherit; transform: rotate(45deg); border-radius: 8px; }
+  .tail-bl::after { left: 90px; bottom: -22px; }
+  .tail-br::after { right: 90px; bottom: -22px; }
+  .tail-tl::after { left: 90px; top: -22px; }
+  .tail-tr::after { right: 90px; top: -22px; }
+
+  .chip { position: absolute; z-index: 6; display: inline-flex; align-items: center; gap: 14px; border-radius: 999px;
+          padding: 18px 34px; font-size: 38px; font-weight: 800; box-shadow: 0 18px 40px rgba(10,15,40,.25); }
+  .chip svg { width: 42px; height: 42px; }
+
+  .wave { display: flex; align-items: center; gap: 9px; height: 60px; margin: 6px 0 18px; }
+  .wave i { display: block; width: 11px; border-radius: 6px; background: #f08a24; }
+
+  .stars i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff; }
+
+  /* ---------- 1: ヒーロー（夜 → 朝） ---------- */
+  #s1 { background: linear-gradient(170deg, #0b1030 0%, #1b2160 34%, #6b4a8a 52%, #f3935a 70%, #ffd9a8 86%, #fff3e2 100%); color: #fff; }
+  #s1 h1 em { font-style: normal; color: #ffd36b; }
+  #s1 .sub { color: rgba(255,255,255,.82); }
+  #s1 .p-night { width: 540px; left: 70px; top: 1210px; transform: rotate(-6deg); }
+  #s1 .p-morning { width: 580px; right: 50px; top: 1470px; transform: rotate(5deg); }
+  #s1 .c-night { left: 90px; top: 1120px; background: #111637; color: #fff; border: 3px solid rgba(255,255,255,.25); }
+  #s1 .c-morning { right: 70px; top: 1370px; background: #fff; color: #c55a11; }
+  #s1 .b-hero { left: 110px; right: 110px; top: 730px; transform: rotate(-1.5deg); text-align: left; }
+  #s1 .b-hero .who { color: #5b63c9; }
+
+  /* ---------- 2: 夜に録音 ---------- */
+  #s2 { background: linear-gradient(180deg, #070b24 0%, #141a4a 55%, #283080 100%); color: #fff; }
+  #s2 .eyebrow { background: rgba(255,255,255,.12); color: #c9cdff; }
+  #s2 h1 em { font-style: normal; color: #ffd36b; }
+  #s2 .sub { color: rgba(255,255,255,.78); }
+  #s2 .phone { width: 780px; left: 213px; top: 1010px; }
+  #s2 .b-rec { left: 50px; top: 1830px; width: 880px; transform: rotate(-2deg); }
+  #s2 .b-rec .who { color: #e5484d; }
+
+  /* ---------- 3: 朝、止まらない ---------- */
+  #s3 { background: linear-gradient(180deg, #fff0ef 0%, #ffd7d3 60%, #ffc2bb 100%); color: #2a1416; }
+  #s3 .eyebrow { background: #fff; color: #e5484d; }
+  #s3 h1 em { font-style: normal; color: #e5484d; }
+  #s3 .sub { color: #6b4a4c; }
+  #s3 .phone { width: 760px; left: 223px; top: 1010px; }
+  #s3 .b-sleepy { right: 40px; top: 980px; width: 560px; transform: rotate(4deg); font-size: 50px; }
+  #s3 .b-sleepy .who { color: #8a8fa3; }
+  #s3 .b-sleepy .no { display: inline-block; margin-top: 12px; font-size: 36px; color: #fff; background: #e5484d; padding: 8px 22px; border-radius: 14px; }
+  #s3 .route { position: absolute; z-index: 6; left: 60px; right: 60px; top: 1860px; background: #fff; border-radius: 56px;
+               padding: 30px 40px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 30px 70px rgba(80, 20, 20, .25); }
+  #s3 .route .pt { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 38px; font-weight: 800; color: #2a1416; width: 300px; text-align: center; }
+  #s3 .route .pt small { font-size: 30px; font-weight: 600; color: #8a6b6d; }
+  #s3 .route .pt svg { width: 100px; height: 100px; }
+  #s3 .route .steps { flex: 1; display: flex; justify-content: center; gap: 16px; }
+  #s3 .route .steps i { width: 22px; height: 22px; border-radius: 50%; background: #f3b3ae; }
+
+  /* ---------- 4: 昨日の自分の声 ---------- */
+  #s4 { background: linear-gradient(180deg, #ffb46b 0%, #ffd49e 40%, #fff1dc 100%); color: #3a1f05; }
+  #s4 .eyebrow { background: #fff; color: #d0631a; }
+  #s4 h1 em { font-style: normal; color: #c2410c; }
+  #s4 .sub { color: #7a4a1f; }
+  #s4 .phone { width: 760px; left: 223px; top: 1150px; }
+  #s4 .b-voice { left: 90px; right: 90px; top: 740px; transform: rotate(-1.5deg); font-size: 44px; padding: 32px 48px; }
+  #s4 .b-voice .who { color: #d0631a; }
+
+  /* ---------- 5: 起床前ロック ---------- */
+  #s5 { background: linear-gradient(180deg, #eef1ff 0%, #dfe5ff 60%, #cfd8ff 100%); color: #141a3a; }
+  #s5 .eyebrow { background: #fff; color: #f08a24; }
+  #s5 h1 em { font-style: normal; color: #2563eb; }
+  #s5 .sub { color: #4a5175; }
+  #s5 .phone { width: 760px; left: 223px; top: 1060px; }
+  #s5 .b-early { right: 50px; top: 1060px; width: 520px; transform: rotate(4deg); font-size: 46px; }
+  #s5 .b-early .who { color: #8a8fa3; }
+  #s5 .b-early .no { display: inline-block; margin-top: 12px; font-size: 34px; color: #fff; background: #f08a24; padding: 8px 22px; border-radius: 14px; }
+
+  /* ---------- 6: しくみ3ステップ ---------- */
+  #s6 { background: linear-gradient(180deg, #f6f8ff 0%, #e6ecff 100%); color: #141a3a; }
+  #s6 h1 em { font-style: normal; color: #2563eb; }
+  #s6 .brand { display: flex; align-items: center; justify-content: center; gap: 26px; margin-bottom: 40px; }
+  #s6 .brand img { width: 130px; height: 130px; border-radius: 30px; box-shadow: 0 10px 30px rgba(20,30,80,.15); }
+  #s6 .brand span { font-size: 56px; font-weight: 800; }
+  #s6 .steps { position: absolute; left: 60px; right: 60px; top: 860px; display: flex; flex-direction: column; gap: 48px; }
+  #s6 .step { display: flex; align-items: center; gap: 44px; border-radius: 56px; padding: 72px 56px; box-shadow: 0 24px 60px rgba(20, 30, 80, .14); }
+  #s6 .step .ic { flex: none; width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; }
+  #s6 .step .ic svg { width: 110px; height: 110px; }
+  #s6 .step .when { font-size: 36px; font-weight: 800; letter-spacing: .04em; margin-bottom: 10px; }
+  #s6 .step .what { font-size: 56px; font-weight: 800; line-height: 1.35; }
+  #s6 .step .how { font-size: 34px; font-weight: 500; line-height: 1.5; margin-top: 12px; opacity: .78; }
+  #s6 .st1 { background: linear-gradient(135deg, #10163f, #26307a); color: #fff; }
+  #s6 .st1 .ic { background: rgba(255,255,255,.12); }
+  #s6 .st1 .when { color: #ffd36b; }
+  #s6 .st2 { background: #fff; }
+  #s6 .st2 .ic { background: #ffe3e1; }
+  #s6 .st2 .when { color: #e5484d; }
+  #s6 .st3 { background: linear-gradient(135deg, #ffb46b, #ffd9a8); color: #3a1f05; }
+  #s6 .st3 .ic { background: rgba(255,255,255,.55); }
+  #s6 .st3 .when { color: #b4400a; }
+  #s6 .notes { position: absolute; left: 60px; right: 60px; bottom: 150px; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; }
+  #s6 .notes span { font-size: 34px; font-weight: 700; color: #2b3566; background: #fff; border-radius: 999px; padding: 18px 32px; }
+
+  /* ================= iPad（2064×2752）。?d=ipad で html に .ipad が付く ================= */
+  html.ipad, html.ipad body, .ipad .slide { width: 2064px; height: 2752px; }
+  .ipad .copy { top: 150px; padding: 0 160px; }
+  .ipad .eyebrow { font-size: 48px; padding: 20px 44px; margin-bottom: 50px; }
+  .ipad .eyebrow svg { width: 52px; height: 52px; }
+  .ipad h1 { font-size: 128px; }
+  .ipad .sub { font-size: 54px; margin-top: 44px; }
+  .ipad .phone { padding: 26px; border-radius: 84px; }
+  .ipad .phone img { border-radius: 60px; }
+  .ipad .bubble { font-size: 58px; padding: 48px 60px; border-radius: 56px; }
+  .ipad .bubble .who { font-size: 40px; }
+  .ipad .bubble .who svg { width: 50px; height: 50px; }
+  .ipad .chip { font-size: 46px; padding: 22px 42px; }
+  .ipad .chip svg { width: 50px; height: 50px; }
+  .ipad .tail-bl::after { left: 140px; } .ipad .tail-br::after { right: 140px; } .ipad .tail-tl::after { left: 140px; } .ipad .tail-tr::after { right: 140px; }
+
+  .ipad #s1 .b-hero { left: 330px; right: 330px; top: 860px; }
+  .ipad #s1 .p-night { width: 1000px; left: 80px; top: 1440px; transform: rotate(-5deg); }
+  .ipad #s1 .p-morning { width: 1040px; right: 70px; top: 1600px; transform: rotate(4deg); }
+  .ipad #s1 .c-night { left: 110px; top: 1330px; }
+  .ipad #s1 .c-morning { right: 90px; top: 1480px; }
+
+  .ipad #s2 .phone, .ipad #s3 .phone, .ipad #s5 .phone { width: 1560px; left: 252px; top: 960px; }
+  .ipad #s2 .b-rec { left: 120px; width: 1200px; top: 2330px; }
+
+  .ipad #s3 .b-sleepy { right: 90px; top: 900px; width: 720px; font-size: 62px; }
+  .ipad #s3 .b-sleepy .no { font-size: 44px; }
+  .ipad #s3 .route { left: 330px; right: 330px; top: 1960px; padding: 36px 60px; }
+  .ipad #s3 .route .pt { font-size: 46px; width: 380px; }
+  .ipad #s3 .route .pt small { font-size: 36px; }
+  .ipad #s3 .route .pt svg { width: 120px; height: 120px; }
+  .ipad #s3 .route .steps i { width: 28px; height: 28px; }
+
+  .ipad #s4 .b-voice { left: 260px; right: 260px; top: 920px; font-size: 56px; }
+  .ipad #s4 .wave { height: 80px; } .ipad #s4 .wave i { width: 14px; }
+  .ipad #s4 .phone { width: 1400px; left: 332px; top: 1420px; }
+
+  .ipad #s5 .phone { top: 1080px; }
+  .ipad #s5 .b-early { right: 90px; top: 1000px; width: 640px; font-size: 58px; }
+  .ipad #s5 .b-early .no { font-size: 42px; }
+
+  .ipad #s6 .steps { left: 260px; right: 260px; top: 900px; gap: 60px; }
+  .ipad #s6 .step { padding: 80px 70px; gap: 60px; }
+  .ipad #s6 .step .ic { width: 230px; height: 230px; } .ipad #s6 .step .ic svg { width: 130px; height: 130px; }
+  .ipad #s6 .step .when { font-size: 44px; } .ipad #s6 .step .what { font-size: 68px; } .ipad #s6 .step .how { font-size: 42px; }
+  .ipad #s6 .brand img { width: 150px; height: 150px; } .ipad #s6 .brand span { font-size: 66px; }
+  .ipad #s6 .notes { left: 200px; right: 200px; bottom: 170px; } .ipad #s6 .notes span { font-size: 42px; padding: 22px 40px; }
+</style>
+</head>
+<body>
+
+<!-- アイコン（使い回し） -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.6 8.6 0 1 0 11.1 11.1z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="12" r="4.6"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 1.8v2.6M12 19.6v2.6M1.8 12h2.6M19.6 12h2.6M4.8 4.8l1.8 1.8M17.4 17.4l1.8 1.8M4.8 19.2l1.8-1.8M17.4 6.6l1.8-1.8"/></g></g></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></g></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.4-1.8H9.6A2.5 2.5 0 0 0 12 22zm7-5.2-1.6-1.9V10a5.4 5.4 0 0 0-4.2-5.3V4a1.2 1.2 0 0 0-2.4 0v.7A5.4 5.4 0 0 0 6.6 10v4.9L5 16.8V18h14z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.9l10-6.5a1 1 0 0 0 0-1.7l-10-6.5A1 1 0 0 0 8 5.5z"/></symbol>
+    <symbol id="i-zz" viewBox="0 0 24 24"><path fill="currentColor" d="M4 9h7v1.6L6.6 16H11v2H4v-1.6L8.4 11H4zm9-6h6v1.4L15.6 9H19v2h-6V9.6L16.4 5H13z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path fill="currentColor" d="M7 10V7.5a5 5 0 0 1 10 0V10h1a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 18 22H6a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 6 10zm2.2 0h5.6V7.5a2.8 2.8 0 0 0-5.6 0z"/></symbol>
+    <symbol id="i-bed" viewBox="0 0 64 64"><g fill="none" stroke="#2a1416" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 46V16M6 38h52v8M58 38v-6a6 6 0 0 0-6-6H28v12"/><circle cx="17" cy="30" r="5" fill="#f3b3ae"/></g><g fill="#8a8fa3"><text x="36" y="18" font-size="14" font-weight="800" font-family="Hiragino Sans">z</text><text x="46" y="10" font-size="11" font-weight="800" font-family="Hiragino Sans">z</text></g></symbol>
+    <symbol id="i-qr" viewBox="0 0 64 64"><rect x="4" y="4" width="56" height="56" rx="8" fill="#fff" stroke="#2a1416" stroke-width="3"/><g fill="#2a1416"><path d="M12 12h14v14H12zM38 12h14v14H38zM12 38h14v14H12z"/><path fill="#fff" d="M16 16h6v6h-6zM42 16h6v6h-6zM16 42h6v6h-6z"/><path d="M38 38h5v5h-5zM47 38h5v5h-5zM42 43h5v5h-5zM38 47h5v5h-5zM47 47h5v5h-5zM30 12h4v4h-4zM30 20h4v6h-4zM12 30h6v4h-6zM22 30h4v4h-4zM30 30h4v4h-4zM30 38h4v8h-4z"/></g></symbol>
+  </defs>
+</svg>
+
+<!-- 1. ヒーロー -->
+<section class="slide" id="s1">
+  <div class="stars"><i style="left:120px;top:90px"></i><i style="left:980px;top:140px;opacity:.6"></i><i style="left:1080px;top:520px"></i><i style="left:70px;top:640px;opacity:.5"></i><i style="left:560px;top:70px;opacity:.7"></i><i style="left:880px;top:780px;opacity:.5"></i></div>
+  <div class="copy">
+    <div class="eyebrow" style="background:rgba(255,255,255,.12);color:#c9cdff"><svg><use href="#i-moon"/></svg>二度寝させない目覚まし　起きまsho</div>
+    <h1>やる気のあった<br><em>昨日の自分</em>が、<br>今朝の自分を起こす。</h1>
+  </div>
+  <div class="chip c-night"><svg><use href="#i-moon"/></svg>夜 23:12　録音する</div>
+  <div class="phone p-night"><img src="assets/recorder.png"></div>
+  <div class="chip c-morning"><svg><use href="#i-sun"/></svg>朝 6:31　声が届く</div>
+  <div class="phone p-morning"><img src="assets/playback.png"></div>
+  <div class="bubble b-hero tail-br">
+    <div class="who"><svg><use href="#i-mic"/></svg>昨日の自分から</div>
+    「よく起きた、えらい！<br>昨日はここで布団に戻って失敗した。<br>今すぐシャワー浴びに行って！」
+  </div>
+</section>
+
+<!-- 2. 夜に録音 -->
+<section class="slide" id="s2">
+  <div class="stars"><i style="left:110px;top:110px"></i><i style="left:1010px;top:180px;opacity:.6"></i><i style="left:1100px;top:640px;opacity:.8"></i><i style="left:60px;top:760px;opacity:.5"></i><i style="left:620px;top:60px;opacity:.6"></i></div>
+  <div class="copy">
+    <div class="eyebrow"><svg><use href="#i-moon"/></svg>夜 23:12　やる気のある自分</div>
+    <h1>寝る前に、<br><em>明日の自分</em>へ<br>ひとこと録音。</h1>
+  </div>
+  <div class="phone"><img src="assets/recorder.png"></div>
+  <div class="bubble b-rec tail-tr">
+    <div class="who"><svg><use href="#i-mic"/></svg>明日の自分へ</div>
+    「よく起きた！えらい！<br>布団に戻らず、今すぐ着替えて。<br>そのまま机に向かおう！」
+  </div>
+</section>
+
+<!-- 3. 朝、止まらない -->
+<section class="slide" id="s3">
+  <div class="copy">
+    <div class="eyebrow"><svg><use href="#i-bell"/></svg>朝 6:30　ぼーっとした自分</div>
+    <h1>布団の中では、<br><em>止められない。</em></h1>
+    <p class="sub">止めるには、洗面所などに貼った<br>QR・バーコードを読むしかない</p>
+  </div>
+  <div class="phone"><img src="assets/ringing.png"></div>
+  <div class="bubble b-sleepy tail-bl">
+    <div class="who"><svg><use href="#i-zz"/></svg>今朝の自分</div>
+    「あと5分だけ…」<br><span class="no">×を押しても、また鳴る</span>
+  </div>
+  <div class="route">
+    <div class="pt"><svg><use href="#i-bed"/></svg>布団<small>ここでは止まらない</small></div>
+    <div class="steps"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="pt"><svg><use href="#i-qr"/></svg>洗面所のQR<small>読んだら止まる</small></div>
+  </div>
+</section>
+
+<!-- 4. 昨日の自分の声 -->
+<section class="slide" id="s4">
+  <div class="copy">
+    <div class="eyebrow"><svg><use href="#i-sun"/></svg>QRを読んだ、その瞬間</div>
+    <h1><em>昨日の自分の声</em>が、<br>目を覚まさせる。</h1>
+    <p class="sub">ぼーっとした頭にいちばん効くのは、<br>前の晩の、本気の自分</p>
+  </div>
+  <div class="phone"><img src="assets/playback.png"></div>
+  <div class="bubble b-voice tail-bl">
+    <div class="who"><svg><use href="#i-play"/></svg>昨日の自分 ・ 0:12</div>
+    <div class="wave" id="wave"></div>
+    「QR読めた？えらい！<br>布団を見ないで、そのまま洗面所へ。<br>顔を洗ったら、すぐ着替えよう！」
+  </div>
+</section>
+
+<!-- 5. 起床前ロック -->
+<section class="slide" id="s5">
+  <div class="copy">
+    <div class="eyebrow"><svg><use href="#i-lock"/></svg>起床前ロック</div>
+    <h1>早く目が覚めても、<br><em>先に切って二度寝</em><br>はできない。</h1>
+    <p class="sub">鳴る1時間前からは、オフ・削除・変更にも<br>QR・バーコードが必要</p>
+  </div>
+  <div class="phone"><img src="assets/lock.png"></div>
+  <div class="bubble b-early tail-bl">
+    <div class="who"><svg><use href="#i-zz"/></svg>鳴る40分前の自分</div>
+    「今のうちに<br>切っとこ…」<br><span class="no">ロック中</span>
+  </div>
+</section>
+
+<!-- 6. しくみ -->
+<section class="slide" id="s6">
+  <div class="copy" style="top:130px">
+    <div class="brand"><img src="assets/icon.png"><span>コエオキ</span></div>
+    <h1 style="font-size:96px">二度寝しない朝は、<br><em>3ステップ</em>でつくれる。</h1>
+  </div>
+  <div class="steps">
+    <div class="step st1">
+      <div class="ic"><svg style="color:#ffd36b"><use href="#i-mic"/></svg></div>
+      <div><div class="when">夜</div><div class="what">明日の自分へ、声を録音</div><div class="how">QRを洗面所に貼る。洗剤や本のバーコードでもOK</div></div>
+    </div>
+    <div class="step st2">
+      <div class="ic"><svg style="color:#e5484d"><use href="#i-bell"/></svg></div>
+      <div><div class="when">朝</div><div class="what">読むまで、鳴りやまない</div><div class="how">アプリを閉じても、マナーモードでも鳴る</div></div>
+    </div>
+    <div class="step st3">
+      <div class="ic"><svg style="color:#e0661a"><use href="#i-sun"/></svg></div>
+      <div><div class="when">起きたら</div><div class="what">昨日の自分の声で、<br>やる気を思い出す</div></div>
+    </div>
+  </div>
+  <div class="notes"><span>コードがない日は 60文字の緊急脱出</span><span>アカウント登録なし</span><span>録音は端末の中だけ</span></div>
+</section>
+
+<script>
+  const q = new URLSearchParams(location.search);
+  const n = q.get("n") || "1";
+  document.documentElement.classList.add(q.get("d") || "iphone");
+  document.getElementById("s" + n).classList.add("on");
+  // 再生中の波形（決まった形にして、毎回同じ画像になるようにする）
+  const hs = [18, 34, 52, 40, 60, 28, 46, 58, 36, 22, 44, 56, 30, 50, 38, 24, 48, 60, 34, 20, 42, 54, 28, 16, 30, 46, 36, 22];
+  const wave = document.getElementById("wave");
+  hs.forEach((h, i) => { const b = document.createElement("i"); b.style.height = h + "px"; if (i > 15) b.style.opacity = .35; wave.appendChild(b); });
+</script>
+</body>
+</html>

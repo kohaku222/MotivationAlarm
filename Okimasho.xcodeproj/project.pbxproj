@@ -11,6 +11,10 @@
 		4DA1A2A3A4A5A6A700000001 /* AlarmSoundPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA1A2A3A4A5A6A700000002 /* AlarmSoundPlayer.swift */; };
 		4D71AD492F09871100A50DC4 /* VolumeManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D71AD482F09871100A50DC4 /* VolumeManager.swift */; };
 		4D71AD4F2F09A42000A50DC4 /* alarm.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4D71AD4E2F09A42000A50DC4 /* alarm.caf */; };
+		4DB2A1042F10000200A1B2C3 /* alarm_bell.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4DB2A1042F10000100A1B2C3 /* alarm_bell.caf */; };
+		4DB2A1032F10000200A1B2C3 /* alarm_chime.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4DB2A1032F10000100A1B2C3 /* alarm_chime.caf */; };
+		4DB2A1022F10000200A1B2C3 /* alarm_turkish.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4DB2A1022F10000100A1B2C3 /* alarm_turkish.caf */; };
+		4DB2A1012F10000200A1B2C3 /* alarm_morning.caf in Resources */ = {isa = PBXBuildFile; fileRef = 4DB2A1012F10000100A1B2C3 /* alarm_morning.caf */; };
 		4DA1C0DE2F0A000400A1B2C3 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4DA1C0DE2F0A000300A1B2C3 /* PrivacyInfo.xcprivacy */; };
 		4D7CEF742EF693E200FC721D /* OkimashoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7CEF732EF693E200FC721D /* OkimashoApp.swift */; };
 		4D7CEF762EF693E200FC721D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7CEF752EF693E200FC721D /* ContentView.swift */; };
@@ -22,6 +26,9 @@
 		4D7D8DCA2EF6A8430075D61D /* Alarm.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DC82EF6A8430075D61D /* Alarm.swift */; };
 		4D7D8DD22EF6A8510075D61D /* AlarmCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCB2EF6A8510075D61D /* AlarmCardView.swift */; };
 		4DA1C0DE2F0A000200A1B2C3 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DA1C0DE2F0A000100A1B2C3 /* SettingsView.swift */; };
+		4DB2A0032F10000200A1B2C3 /* WakeRecordListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB2A0032F10000100A1B2C3 /* WakeRecordListView.swift */; };
+		4DB2A0022F10000200A1B2C3 /* ReminderNotifications.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB2A0022F10000100A1B2C3 /* ReminderNotifications.swift */; };
+		4DB2A0012F10000200A1B2C3 /* WakeRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB2A0012F10000100A1B2C3 /* WakeRecord.swift */; };
 		4D7D8DD32EF6A8510075D61D /* AlarmRingingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCC2EF6A8510075D61D /* AlarmRingingView.swift */; };
 		4D7D8DD42EF6A8510075D61D /* CodeScannerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCD2EF6A8510075D61D /* CodeScannerView.swift */; };
 		4D7D8DD52EF6A8510075D61D /* MotivationPlaybackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D7D8DCE2EF6A8510075D61D /* MotivationPlaybackView.swift */; };
@@ -61,6 +68,10 @@
 		4DE0E1E2E3E4E5E600000001 /* Okimasho.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Okimasho.entitlements; sourceTree = "<group>"; };
 		4D71AD482F09871100A50DC4 /* VolumeManager.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = VolumeManager.swift; sourceTree = "<group>"; };
 		4D71AD4E2F09A42000A50DC4 /* alarm.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = alarm.caf; sourceTree = "<group>"; };
+		4DB2A1042F10000100A1B2C3 /* alarm_bell.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = alarm_bell.caf; sourceTree = "<group>"; };
+		4DB2A1032F10000100A1B2C3 /* alarm_chime.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = alarm_chime.caf; sourceTree = "<group>"; };
+		4DB2A1022F10000100A1B2C3 /* alarm_turkish.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = alarm_turkish.caf; sourceTree = "<group>"; };
+		4DB2A1012F10000100A1B2C3 /* alarm_morning.caf */ = {isa = PBXFileReference; lastKnownFileType = file; path = alarm_morning.caf; sourceTree = "<group>"; };
 		4DA1C0DE2F0A000300A1B2C3 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4D7CEF702EF693E200FC721D /* Okimasho.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Okimasho.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4D7CEF732EF693E200FC721D /* OkimashoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OkimashoApp.swift; sourceTree = "<group>"; };
@@ -75,6 +86,9 @@
 		4D7D8DC82EF6A8430075D61D /* Alarm.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Alarm.swift; sourceTree = "<group>"; };
 		4D7D8DCB2EF6A8510075D61D /* AlarmCardView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlarmCardView.swift; sourceTree = "<group>"; };
 		4DA1C0DE2F0A000100A1B2C3 /* SettingsView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		4DB2A0032F10000100A1B2C3 /* WakeRecordListView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeRecordListView.swift; sourceTree = "<group>"; };
+		4DB2A0022F10000100A1B2C3 /* ReminderNotifications.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ReminderNotifications.swift; sourceTree = "<group>"; };
+		4DB2A0012F10000100A1B2C3 /* WakeRecord.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WakeRecord.swift; sourceTree = "<group>"; };
 		4D7D8DCC2EF6A8510075D61D /* AlarmRingingView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AlarmRingingView.swift; sourceTree = "<group>"; };
 		4D7D8DCD2EF6A8510075D61D /* CodeScannerView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CodeScannerView.swift; sourceTree = "<group>"; };
 		4D7D8DCE2EF6A8510075D61D /* MotivationPlaybackView.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MotivationPlaybackView.swift; sourceTree = "<group>"; };
@@ -142,6 +156,10 @@
 			children = (
 				4DE0E1E2E3E4E5E600000001 /* Okimasho.entitlements */,
 				4D71AD4E2F09A42000A50DC4 /* alarm.caf */,
+				4DB2A1042F10000100A1B2C3 /* alarm_bell.caf */,
+				4DB2A1032F10000100A1B2C3 /* alarm_chime.caf */,
+				4DB2A1022F10000100A1B2C3 /* alarm_turkish.caf */,
+				4DB2A1012F10000100A1B2C3 /* alarm_morning.caf */,
 				4DA1C0DE2F0A000300A1B2C3 /* PrivacyInfo.xcprivacy */,
 				4D7D8DDF2EF6A8EA0075D61D /* Info.plist */,
 				4D7D8DDB2EF6A8600075D61D /* Managers */,
@@ -186,6 +204,7 @@
 				4DD2B3222EFC313D0046973F /* SavedRecording.swift */,
 				4D7D8DE12EF6F91F0075D61D /* SavedCode.swift */,
 				4D7D8DC82EF6A8430075D61D /* Alarm.swift */,
+				4DB2A0012F10000100A1B2C3 /* WakeRecord.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -197,6 +216,7 @@
 				4DD2B3262EFC31590046973F /* SavedRecordingListView.swift */,
 				4D7D8DE52EF6F9420075D61D /* SavedCodeListView.swift */,
 				4D7D8DCB2EF6A8510075D61D /* AlarmCardView.swift */,
+				4DB2A0032F10000100A1B2C3 /* WakeRecordListView.swift */,
 				4DA1C0DE2F0A000100A1B2C3 /* SettingsView.swift */,
 				4D7D8DCC2EF6A8510075D61D /* AlarmRingingView.swift */,
 				4D7D8DCD2EF6A8510075D61D /* CodeScannerView.swift */,
@@ -215,6 +235,7 @@
 				4DD2B3242EFC314E0046973F /* SavedRecordingStorage.swift */,
 				4D7D8DE32EF6F9300075D61D /* SavedCodeStorage.swift */,
 				4D7D8DD82EF6A8600075D61D /* AlarmStorage.swift */,
+				4DB2A0022F10000100A1B2C3 /* ReminderNotifications.swift */,
 				4D7D8DD92EF6A8600075D61D /* AudioManager.swift */,
 				4D7D8DDA2EF6A8600075D61D /* AlarmScheduler.swift */,
 			);
@@ -302,10 +323,10 @@
 			};
 			buildConfigurationList = 4D7CEF6B2EF693E200FC721D /* Build configuration list for PBXProject "Okimasho" */;
 			compatibilityVersion = "Xcode 14.0";
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
-				en,
+				ja,
 				Base,
 			);
 			mainGroup = 4D7CEF672EF693E200FC721D;
@@ -328,6 +349,10 @@
 				4D7CEF7B2EF693E400FC721D /* Preview Assets.xcassets in Resources */,
 				4D7CEF782EF693E400FC721D /* Assets.xcassets in Resources */,
 				4D71AD4F2F09A42000A50DC4 /* alarm.caf in Resources */,
+				4DB2A1042F10000200A1B2C3 /* alarm_bell.caf in Resources */,
+				4DB2A1032F10000200A1B2C3 /* alarm_chime.caf in Resources */,
+				4DB2A1022F10000200A1B2C3 /* alarm_turkish.caf in Resources */,
+				4DB2A1012F10000200A1B2C3 /* alarm_morning.caf in Resources */,
 				4DA1C0DE2F0A000400A1B2C3 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -357,6 +382,9 @@
 				4D7D8DD42EF6A8510075D61D /* CodeScannerView.swift in Sources */,
 				4D7D8DD22EF6A8510075D61D /* AlarmCardView.swift in Sources */,
 				4DA1C0DE2F0A000200A1B2C3 /* SettingsView.swift in Sources */,
+				4DB2A0032F10000200A1B2C3 /* WakeRecordListView.swift in Sources */,
+				4DB2A0022F10000200A1B2C3 /* ReminderNotifications.swift in Sources */,
+				4DB2A0012F10000200A1B2C3 /* WakeRecord.swift in Sources */,
 				4D71AD492F09871100A50DC4 /* VolumeManager.swift in Sources */,
 				4D7CEF762EF693E200FC721D /* ContentView.swift in Sources */,
 				4D7D8DD72EF6A8510075D61D /* VoiceRecorderView.swift in Sources */,
@@ -537,7 +565,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Okimasho/Okimasho.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"Okimasho/Preview Content\"";
 				DEVELOPMENT_TEAM = Z88Q4TCA6M;
 				ENABLE_PREVIEWS = YES;
@@ -552,7 +580,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.Okimasho;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -568,7 +596,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Okimasho/Okimasho.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_ASSET_PATHS = "\"Okimasho/Preview Content\"";
 				DEVELOPMENT_TEAM = Z88Q4TCA6M;
 				ENABLE_PREVIEWS = YES;
@@ -583,7 +611,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.Okimasho;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -598,10 +626,10 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.OkimashoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -617,10 +645,10 @@
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.1;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.OkimashoTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -635,9 +663,9 @@
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.OkimashoUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
@@ -652,9 +680,9 @@
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.shoike.OkimashoUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;

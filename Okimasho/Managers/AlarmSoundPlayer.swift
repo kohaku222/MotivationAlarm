@@ -19,6 +19,8 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
     private var vibrationTimer: Timer?
     /// QR 読み取り中など、意図して一時停止しているか
     private var isPaused = false
+    /// 鳴らしているアラームの音（緊急脱出で録音から戻すときに使う）
+    private var alarmSoundURL: URL? = AlarmSound.standard.url
 
     private override init() {
         super.init()
@@ -49,7 +51,7 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
     /// 読み込めなければ今の音を鳴らし続ける。
     func switchSound(to url: URL?) {
         guard isPlaying else { return }
-        guard let target = url ?? Bundle.main.url(forResource: "alarm", withExtension: "caf") else { return }
+        guard let target = url ?? alarmSoundURL else { return }
         do {
             let player = try AVAudioPlayer(contentsOf: target)
             player.numberOfLoops = -1
@@ -66,7 +68,7 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
 
     // MARK: - 再生開始（即座に）
 
-    func startAlarm() {
+    func startAlarm(sound: AlarmSound = .standard) {
         // 既に再生中なら何もしない
         guard !isPlaying else {
             print("アラーム既に再生中")
@@ -87,21 +89,22 @@ class AlarmSoundPlayer: NSObject, ObservableObject {
         // 強制的に音量をMAXに設定
         VolumeManager.shared.startForceMaxVolume()
 
-        // AVAudioPlayerで再生（CAF形式を使用）
-        if let url = Bundle.main.url(forResource: "alarm", withExtension: "caf") {
+        // AVAudioPlayerで再生（CAF形式を使用）。選んだ音がなければいつもの音
+        alarmSoundURL = sound.url ?? AlarmSound.standard.url
+        if let url = alarmSoundURL {
             do {
                 audioPlayer = try AVAudioPlayer(contentsOf: url)
                 audioPlayer?.numberOfLoops = -1
                 audioPlayer?.volume = 1.0
                 audioPlayer?.play()
                 isPlaying = true
-                print("▶️ アラーム音再生開始")
+                print("▶️ アラーム音再生開始: \(url.lastPathComponent)")
             } catch {
                 print("AVAudioPlayer作成エラー: \(error.localizedDescription)")
                 playSystemSoundLoop()
             }
         } else {
-            print("alarm.cafが見つからないためシステム音を使用")
+            print("アラーム音のファイルが見つからないためシステム音を使用")
             playSystemSoundLoop()
         }
 

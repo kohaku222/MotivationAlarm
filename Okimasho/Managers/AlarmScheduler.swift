@@ -54,8 +54,6 @@ final class AlarmScheduler: ObservableObject {
     static let escapeHoldChunk: TimeInterval = 120
     /// 解除作業の制限時間が切れてから AlarmKit が鳴り始めるまでの余裕（秒）
     static let holdOffMargin: TimeInterval = 10
-    /// アラーム音（バンドル内のファイル名）
-    static let soundName = "alarm.caf"
 
     @Published private(set) var authorizationState: AlarmManager.AuthorizationState
     /// 直近の予約エラー（画面に表示する）
@@ -392,7 +390,7 @@ final class AlarmScheduler: ObservableObject {
             attributes: attributes,
             stopIntent: StopAlarmIntent(kitAlarmID: id, appAlarmID: alarm.id),
             secondaryIntent: OpenAlarmIntent(kitAlarmID: id, appAlarmID: alarm.id),
-            sound: .named(Self.soundName)
+            sound: .named(alarm.sound.fileName)
         )
         do {
             _ = try await manager.schedule(id: id, configuration: configuration)

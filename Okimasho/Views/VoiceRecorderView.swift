@@ -13,6 +13,9 @@ struct VoiceRecorderView: View {
     @StateObject private var audioManager = AudioManager.shared
 
     var existingURL: URL?
+    /// 見出しと説明（寝る前のリマインドから開いたときは、明日のアラームに向けた文面にする）
+    var title = "モチベーションメッセージ"
+    var message = "朝起きた自分に向けて\n応援メッセージを録音しましょう"
     var onSave: (URL) -> Void
 
     @State private var hasRecording = false
@@ -30,11 +33,11 @@ struct VoiceRecorderView: View {
                         .font(.system(size: 60))
                         .foregroundColor(.blue)
 
-                    Text("モチベーションメッセージ")
+                    Text(title)
                         .font(.title2)
                         .fontWeight(.semibold)
 
-                    Text("朝起きた自分に向けて\n応援メッセージを録音しましょう")
+                    Text(message)
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .multilineTextAlignment(.center)

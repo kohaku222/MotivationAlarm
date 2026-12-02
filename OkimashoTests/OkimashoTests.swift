@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import AVFoundation
 @testable import Okimasho
 
 final class OkimashoTests: XCTestCase {
@@ -253,5 +254,178 @@ final class OkimashoTests: XCTestCase {
         XCTAssertEqual(AppSettings.graceLabel(30), "30秒")
         XCTAssertEqual(AppSettings.graceLabel(90), "1分30秒")
         XCTAssertEqual(AppSettings.graceLabel(120), "2分")
+    }
+
+    // MARK: - 寝る前の録音リマインド
+
+    private func voice(_ name: String) -> URL {
+        URL(fileURLWithPath: "/tmp/\(name).m4a")
+    }
+
+    /// 結果を (日時, 種類, アラーム) で返す。種類は "voice" / "missing" / "code"
+    private func plan(_ alarms: [Alarm], played: Set<String> = [], bedtime: Int = 23 * 60 + 30,
+                      now: Date, lastNeedsCode: Date? = nil, nights: Int = 3) -> [(date: Date, kind: String, alarm: Alarm?)] {
+        ReminderNotifications.plan(alarms: alarms, played: played, bedtimeMinutes: bedtime, now: now,
+                                   lastNeedsCode: lastNeedsCode, nights: nights, calendar: calendar)
+            .map { entry in
+                switch entry.kind {
+                case .recordVoice(let a): return (entry.date, "voice", a)
+                case .missingAlarm: return (entry.date, "missing", nil)
+                case .needsCode(let a): return (entry.date, "code", a)
+                }
+            }
+    }
+
+    func testReminderComesBeforeBedtimeWhenNextAlarmHasNoVoice() {
+        // 月曜 20:00。寝る時刻 23:30 → 23:00 に、翌朝 7:00 のアラームのために知らせる
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        let result = plan([a], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.date, date(2026, 11, 30, 23, 0))
+        XCTAssertEqual(result.first?.alarm?.id, a.id)
+        XCTAssertEqual(result.count, 3)
+    }
+
+    func testNoReminderTonightWhenVoiceIsFresh() {
+        // まだ聞いていない声 → 今夜は出さない。明日の朝に聞くので、明日の夜からは出す
+        var a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        a.voiceRecordingURL = voice("fresh")
+        let result = plan([a], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.date, date(2026, 12, 1, 23, 0))
+    }
+
+    func testReminderTonightWhenVoiceWasAlreadyHeard() {
+        var a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        a.voiceRecordingURL = voice("old")
+        let result = plan([a], played: ["old.m4a"], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.date, date(2026, 11, 30, 23, 0))
+    }
+
+    func testMissingAlarmReminderWhenNoAlarmTheNextMorning() {
+        // 平日だけのアラーム。金曜・土曜の夜は「明日のアラームが入っていない」、日曜の夜は声のリマインド
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.weekdaysOnly)
+        let result = plan([a], now: date(2026, 12, 4, 20, 0))  // 金曜
+        XCTAssertEqual(result.map(\.date), [date(2026, 12, 4, 23, 0), date(2026, 12, 5, 23, 0), date(2026, 12, 6, 23, 0)])
+        XCTAssertNil(result[0].alarm)
+        XCTAssertNil(result[1].alarm)
+        XCTAssertEqual(result[2].alarm?.id, a.id)
+        XCTAssertEqual(result.map(\.kind), ["missing", "missing", "voice"])
+    }
+
+    func testMissingAlarmReminderWhenAllAlarmsAreOff() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, isEnabled: false)
+        let result = plan([a], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.date, date(2026, 11, 30, 23, 0))
+        XCTAssertNotNil(result.first)
+        XCTAssertNil(result.first?.alarm)
+    }
+
+    func testCodeGuideAtMostWeeklyWhenOnlyAlarmsWithoutCode() {
+        // コードなしのアラームだけ → コードと声の登録を案内。7日に1回だけ（今夜と1週間後）
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
+        let result = plan([a], now: date(2026, 11, 30, 20, 0), nights: 7)
+        XCTAssertEqual(result.map(\.kind), ["code", "code"])
+        XCTAssertEqual(result.map(\.date), [date(2026, 11, 30, 23, 0), date(2026, 12, 7, 23, 0)])
+        XCTAssertEqual(result.first?.alarm?.id, a.id)
+    }
+
+    func testCodeGuideWaitsAWeekSinceLastOne() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
+        // 前回は2日前の夜 → 次は5日後の夜
+        let result = plan([a], now: date(2026, 11, 30, 20, 0), lastNeedsCode: date(2026, 11, 28, 23, 0), nights: 7)
+        XCTAssertEqual(result.map(\.date), [date(2026, 12, 5, 23, 0)])
+    }
+
+    func testReminderSkipsAlarmWithoutCodeAndUsesCodeAlarm() {
+        // 6:00 はコードなし、7:00 はコード付き → 7:00 のアラームに声を勧める
+        let plain = alarm(hour: 6, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
+        let coded = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        let result = plan([plain, coded], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.alarm?.id, coded.id)
+    }
+
+    func testReminderAfterMidnightBedtime() {
+        // 寝る時刻 0:30 → 0:00 に知らせる（日付は次の日）
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        let result = plan([a], bedtime: 30, now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.date, date(2026, 12, 1, 0, 0))
+    }
+
+    func testReminderSkipsTimeAlreadyPassed() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        let result = plan([a], now: date(2026, 11, 30, 23, 10))
+        XCTAssertEqual(result.first?.date, date(2026, 12, 1, 23, 0))
+    }
+
+    // MARK: - 起床の記録
+
+    private func record(minutesAgo: Double, result: WakeRecord.Result = .unanswered, now: Date) -> WakeRecord {
+        WakeRecord(alarmID: UUID(), alarmTime: "07:00", alarmLabel: nil,
+                   dismissedAt: now.addingTimeInterval(-minutesAgo * 60), result: result)
+    }
+
+    func testPendingQuestionAfterDelay() {
+        let now = date(2026, 12, 1, 10, 0)
+        let delay: TimeInterval = 2 * 3600
+        XCTAssertNotNil(WakeRecordStorage.pendingQuestion(in: [record(minutesAgo: 121, now: now)], now: now, delay: delay))
+        XCTAssertNil(WakeRecordStorage.pendingQuestion(in: [record(minutesAgo: 60, now: now)], now: now, delay: delay))
+        XCTAssertNil(WakeRecordStorage.pendingQuestion(in: [record(minutesAgo: 300, result: .awake, now: now)], now: now, delay: delay))
+        XCTAssertNil(WakeRecordStorage.pendingQuestion(in: [], now: now, delay: delay))
+    }
+
+    func testPendingQuestionOnlyForLatestRecord() {
+        // 新しい解除があれば、前の未回答は聞かない
+        let now = date(2026, 12, 1, 10, 0)
+        let records = [record(minutesAgo: 30, now: now), record(minutesAgo: 600, now: now)]
+        XCTAssertNil(WakeRecordStorage.pendingQuestion(in: records, now: now, delay: 2 * 3600))
+    }
+
+    func testWakeRecordsKeepNewestFirstWithinLimit() {
+        let now = date(2026, 12, 1, 10, 0)
+        let old = (0..<WakeRecordStorage.maxCount).map { record(minutesAgo: Double($0 + 1), now: now) }
+        let newest = record(minutesAgo: 0, now: now)
+        let result = WakeRecordStorage.adding(newest, to: old)
+        XCTAssertEqual(result.count, WakeRecordStorage.maxCount)
+        XCTAssertEqual(result.first?.id, newest.id)
+        XCTAssertEqual(result.last?.id, old[WakeRecordStorage.maxCount - 2].id)
+    }
+
+    func testWakeRecordStorageSavesAndEditsResult() {
+        let defaults = UserDefaults(suiteName: "wake-record-test-\(UUID())")!
+        let storage = WakeRecordStorage(defaults: defaults)
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        let added = storage.add(for: a, at: date(2026, 12, 1, 7, 5))
+        storage.setResult(.overslept, for: added.id)
+        // 読み込み直しても残っている
+        let reloaded = WakeRecordStorage(defaults: defaults)
+        XCTAssertEqual(reloaded.records.first?.result, .overslept)
+        XCTAssertEqual(reloaded.records.first?.alarmTime, a.timeString)
+    }
+
+    // MARK: - アラーム音
+
+    func testOldAlarmWithoutSoundUsesStandardSound() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","time":0,"isEnabled":true}"#
+        let alarm = try JSONDecoder().decode(Alarm.self, from: Data(json.utf8))
+        XCTAssertEqual(alarm.sound, .standard)
+    }
+
+    func testUnknownSoundFallsBackToStandard() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","time":0,"isEnabled":true,"sound":"removed_sound"}"#
+        let alarm = try JSONDecoder().decode(Alarm.self, from: Data(json.utf8))
+        XCTAssertEqual(alarm.sound, .standard)
+    }
+
+    func testSoundIsSavedAndLoaded() throws {
+        let alarm = Alarm(time: Date(), sound: .turkish)
+        let decoded = try JSONDecoder().decode(Alarm.self, from: JSONEncoder().encode(alarm))
+        XCTAssertEqual(decoded.sound, .turkish)
+    }
+
+    func testEverySoundFileIsInTheAppAndUnder30Seconds() throws {
+        for sound in AlarmSound.allCases {
+            let url = try XCTUnwrap(sound.url, "\(sound.fileName) がアプリに入っていない")
+            let player = try AVAudioPlayer(contentsOf: url)
+            XCTAssertLessThan(player.duration, 30, "\(sound.fileName) は30秒未満にする")
+        }
     }
 }

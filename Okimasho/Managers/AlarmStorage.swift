@@ -16,6 +16,10 @@ class AlarmStorage: ObservableObject {
     @Published var alarms: [Alarm] = [] {
         didSet {
             saveAlarms()
+            // 寝る前のリマインドは、次のアラームとその声で出すかが決まる
+            Task { @MainActor in
+                await ReminderNotifications.shared.refresh()
+            }
         }
     }
 
@@ -102,6 +106,14 @@ class AlarmStorage: ObservableObject {
             Task { @MainActor in
                 await AlarmScheduler.shared.didDismiss(alarm)
             }
+            // コード（または緊急脱出）で止めたときだけ、2時間後に「起きられた？」を聞く。
+            // コードなしのアラームは1タップで止まるふつうのアラームなので記録しない
+            if alarm.hasQRCode {
+                let record = WakeRecordStorage.shared.add(for: alarm)
+                Task { @MainActor in
+                    await ReminderNotifications.shared.scheduleWakeCheck(for: record)
+                }
+            }
         }
     }
 
@@ -162,6 +174,21 @@ class AlarmStorage: ObservableObject {
     func updateAlarm(id: UUID, _ update: (inout Alarm) -> Void) {
         if let index = alarms.firstIndex(where: { $0.id == id }) {
             update(&alarms[index])
+        }
+    }
+
+    /// アラームの声を新しい録音に差し替える。前の録音は、ライブラリにも他のアラームにもなければファイルを消す
+    func replaceVoice(id: UUID, with url: URL) {
+        guard let old = getAlarm(id: id)?.voiceRecordingURL else {
+            updateAlarm(id: id) { $0.voiceRecordingURL = url }
+            return
+        }
+        updateAlarm(id: id) { $0.voiceRecordingURL = url }
+        let fileName = old.lastPathComponent
+        let isInLibrary = SavedRecordingStorage.shared.findRecording(by: fileName) != nil
+        if fileName != url.lastPathComponent, !isInLibrary, alarmsUsing(recording: fileName).isEmpty {
+            AudioManager.shared.deleteRecording(url: old)
+            print("差し替えた前の録音を削除: \(fileName)")
         }
     }
 
