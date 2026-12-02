@@ -261,10 +261,18 @@ final class OkimashoTests: XCTestCase {
         URL(fileURLWithPath: "/tmp/\(name).m4a")
     }
 
+    /// 結果を (日時, 種類, アラーム) で返す。種類は "voice" / "missing" / "code"
     private func plan(_ alarms: [Alarm], played: Set<String> = [], bedtime: Int = 23 * 60 + 30,
-                      now: Date) -> [(date: Date, alarm: Alarm?)] {
+                      now: Date, lastNeedsCode: Date? = nil, nights: Int = 3) -> [(date: Date, kind: String, alarm: Alarm?)] {
         ReminderNotifications.plan(alarms: alarms, played: played, bedtimeMinutes: bedtime, now: now,
-                                   nights: 3, calendar: calendar)
+                                   lastNeedsCode: lastNeedsCode, nights: nights, calendar: calendar)
+            .map { entry in
+                switch entry.kind {
+                case .recordVoice(let a): return (entry.date, "voice", a)
+                case .missingAlarm: return (entry.date, "missing", nil)
+                case .needsCode(let a): return (entry.date, "code", a)
+                }
+            }
     }
 
     func testReminderComesBeforeBedtimeWhenNextAlarmHasNoVoice() {
@@ -299,6 +307,7 @@ final class OkimashoTests: XCTestCase {
         XCTAssertNil(result[0].alarm)
         XCTAssertNil(result[1].alarm)
         XCTAssertEqual(result[2].alarm?.id, a.id)
+        XCTAssertEqual(result.map(\.kind), ["missing", "missing", "voice"])
     }
 
     func testMissingAlarmReminderWhenAllAlarmsAreOff() {
@@ -309,10 +318,20 @@ final class OkimashoTests: XCTestCase {
         XCTAssertNil(result.first?.alarm)
     }
 
-    func testNoReminderWhenOnlyAlarmsWithoutCode() {
-        // コードなしのアラームはふつうのアラーム（声は流れない）。入れ忘れでもないので知らせない
+    func testCodeGuideAtMostWeeklyWhenOnlyAlarmsWithoutCode() {
+        // コードなしのアラームだけ → コードと声の登録を案内。7日に1回だけ（今夜と1週間後）
         let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
-        XCTAssertTrue(plan([a], now: date(2026, 11, 30, 20, 0)).isEmpty)
+        let result = plan([a], now: date(2026, 11, 30, 20, 0), nights: 7)
+        XCTAssertEqual(result.map(\.kind), ["code", "code"])
+        XCTAssertEqual(result.map(\.date), [date(2026, 11, 30, 23, 0), date(2026, 12, 7, 23, 0)])
+        XCTAssertEqual(result.first?.alarm?.id, a.id)
+    }
+
+    func testCodeGuideWaitsAWeekSinceLastOne() {
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
+        // 前回は2日前の夜 → 次は5日後の夜
+        let result = plan([a], now: date(2026, 11, 30, 20, 0), lastNeedsCode: date(2026, 11, 28, 23, 0), nights: 7)
+        XCTAssertEqual(result.map(\.date), [date(2026, 12, 5, 23, 0)])
     }
 
     func testReminderSkipsAlarmWithoutCodeAndUsesCodeAlarm() {
