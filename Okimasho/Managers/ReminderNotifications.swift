@@ -4,7 +4,8 @@
 //
 //  端末の中だけで完結する通知（ローカル通知）。外部には何も送らない。
 //  1. 寝る前の録音リマインド: 寝る時刻の30分前に「明日の朝の自分に声を残そう」と知らせる。
-//     次に鳴るアラームの声が「もう聞いた声」か「声なし」の夜だけ出す。タップすると録音画面が開く。
+//     明日のコード付きアラームの声が「もう聞いた声」か「声なし」の夜だけ出す。タップすると録音画面が開く。
+//     明日のアラームが1つも入っていない夜は、入れ忘れの確認を出す（タップでアラーム一覧）。
 //  2. 起きられたかの質問: コードか緊急脱出で解除した2時間後に、通知のボタンで答えてもらう。
 //
 
@@ -52,10 +53,16 @@ final class ReminderNotifications: NSObject, ObservableObject {
         ("そろそろおやすみの時間", "その前に、明日の自分へのエールを一つ"),
     ]
 
+    /// 明日のアラームが入っていない夜の文面
+    static let missingAlarmMessage = (title: "明日のアラームが入っていません",
+                                      body: "入れ忘れていませんか？ タップしてアラームを確認しましょう")
+
     // MARK: 画面に伝える状態
 
     /// リマインドの通知がタップされた → このアラームの録音画面を開く
     @Published var pendingRecordAlarmID: UUID?
+    /// 「明日のアラームが入っていません」がタップされた → アラーム一覧を開く
+    @Published var pendingShowAlarms = false
     /// 起きられたかの通知がタップされた → アプリで聞く
     @Published var pendingWakeQuestionID: UUID?
     /// 通知の許可が拒否されているか（設定画面の案内用）
@@ -118,17 +125,21 @@ final class ReminderNotifications: NSObject, ObservableObject {
                              bedtimeMinutes: Self.bedtimeMinutes, now: Date())
         var lastMessage = -1
         for (index, entry) in plan.enumerated() {
-            // 前の晩と同じ文面が続かないようにする
-            var message = Int.random(in: 0..<Self.bedtimeMessages.count)
-            if message == lastMessage { message = (message + 1) % Self.bedtimeMessages.count }
-            lastMessage = message
-
             let content = UNMutableNotificationContent()
-            let time = entry.alarm.timeString
-            content.title = Self.bedtimeMessages[message].title.replacingOccurrences(of: "{時刻}", with: time)
-            content.body = Self.bedtimeMessages[message].body.replacingOccurrences(of: "{時刻}", with: time)
             content.sound = .default
-            content.userInfo = ["alarmID": entry.alarm.id.uuidString]
+            if let alarm = entry.alarm {
+                // 前の晩と同じ文面が続かないようにする
+                var message = Int.random(in: 0..<Self.bedtimeMessages.count)
+                if message == lastMessage { message = (message + 1) % Self.bedtimeMessages.count }
+                lastMessage = message
+                content.title = Self.bedtimeMessages[message].title.replacingOccurrences(of: "{時刻}", with: alarm.timeString)
+                content.body = Self.bedtimeMessages[message].body.replacingOccurrences(of: "{時刻}", with: alarm.timeString)
+                content.userInfo = ["alarmID": alarm.id.uuidString]
+            } else {
+                content.title = Self.missingAlarmMessage.title
+                content.body = Self.missingAlarmMessage.body
+                content.userInfo = ["missingAlarm": true]
+            }
             let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: entry.date)
             let request = UNNotificationRequest(
                 identifier: "\(Self.bedtimePrefix)\(index)", content: content,
@@ -139,33 +150,45 @@ final class ReminderNotifications: NSObject, ObservableObject {
                 log("⚠️ リマインドを予約できませんでした: \(error.localizedDescription)")
             }
         }
-        log("リマインドを予約: \(plan.map { "\($0.date.formatted(date: .abbreviated, time: .shortened))→\($0.alarm.timeString)" })")
+        log("リマインドを予約: \(plan.map { "\($0.date.formatted(date: .abbreviated, time: .shortened))→\($0.alarm?.timeString ?? "アラームなし")" })")
     }
 
-    /// 寝る前のリマインドを出す日時と、そのとき勧めるアラーム。
-    /// 寝る時刻の30分前に、そこから18時間以内に鳴るアラームがあり、その声が「もう聞いた声」か「声なし」の夜だけ。
-    /// 未来の夜は、それまでに鳴るアラームの声を聞いたものとして判定する。
+    /// 寝る前のリマインドを出す日時と、そのとき勧めるアラーム（nil は「明日のアラームが入っていない」）。
+    /// 寝る時刻の30分前に、そこから18時間以内（明日の朝）を見て、
+    /// - オンのアラームが1つもない → 入れ忘れの確認（alarm = nil）
+    /// - コード付きのアラームがあり、その声が「もう聞いた声」か「声なし」 → 声を残すよう勧める
+    /// - それ以外（声が新しい、コードなしのアラームだけ）→ 知らせない
+    /// 声が流れるのはコード付きのアラームだけ。未来の夜は、それまでに鳴るコード付きアラームの声を聞いたものとして判定する。
     nonisolated static func plan(alarms: [Alarm], played: Set<String>, bedtimeMinutes: Int, now: Date,
                                  nights: Int = plannedNights,
-                                 calendar: Calendar = .current) -> [(date: Date, alarm: Alarm)] {
+                                 calendar: Calendar = .current) -> [(date: Date, alarm: Alarm?)] {
         let enabled = alarms.filter(\.isEnabled)
+        let withCode = enabled.filter(\.hasQRCode)
         let reminderMinutes = ((bedtimeMinutes - leadMinutes) % 1440 + 1440) % 1440
         let today = calendar.startOfDay(for: now)
-        var result: [(date: Date, alarm: Alarm)] = []
+        var result: [(date: Date, alarm: Alarm?)] = []
+
+        /// date のあと、明日の朝までに最初に鳴るアラーム
+        func nextAlarm(in candidates: [Alarm], after date: Date) -> Alarm? {
+            candidates
+                .compactMap { alarm in alarm.nextFireDate(after: date, calendar: calendar).map { (alarm, $0) } }
+                .filter { $0.1.timeIntervalSince(date) <= nextAlarmWindow }
+                .min { $0.1 < $1.1 }?.0
+        }
 
         for night in 0...nights {
             guard let day = calendar.date(byAdding: .day, value: night, to: today),
                   let date = calendar.date(byAdding: .minute, value: reminderMinutes, to: day),
                   date > now else { continue }
-            // 通知のあと最初に鳴るアラーム
-            let next = enabled
-                .compactMap { alarm in alarm.nextFireDate(after: date, calendar: calendar).map { (alarm, $0) } }
-                .min { $0.1 < $1.1 }
-            guard let (alarm, fire) = next, fire.timeIntervalSince(date) <= nextAlarmWindow else { continue }
+            guard nextAlarm(in: enabled, after: date) != nil else {
+                result.append((date, nil))  // 明日のアラームが入っていない
+                continue
+            }
+            guard let alarm = nextAlarm(in: withCode, after: date) else { continue }
 
-            // 今から通知までに鳴るアラームの声は、聞いたものとして扱う
+            // 今から通知までに鳴るコード付きアラームの声は、聞いたものとして扱う
             var heard = played
-            for other in enabled {
+            for other in withCode {
                 guard let file = other.voiceRecordingURL?.lastPathComponent,
                       let first = other.nextFireDate(after: now, calendar: calendar), first < date else { continue }
                 heard.insert(file)
@@ -252,6 +275,7 @@ extension ReminderNotifications: UNUserNotificationCenterDelegate {
         let action = response.actionIdentifier
         let alarmID = (userInfo["alarmID"] as? String).flatMap(UUID.init(uuidString:))
         let recordID = (userInfo["recordID"] as? String).flatMap(UUID.init(uuidString:))
+        let isMissingAlarm = userInfo["missingAlarm"] as? Bool ?? false
         print("🔔 [Reminder] 通知の応答: action=\(action) alarm=\(alarmID?.uuidString ?? "-") record=\(recordID?.uuidString ?? "-")")
         DispatchQueue.main.async {
             MainActor.assumeIsolated {
@@ -262,6 +286,9 @@ extension ReminderNotifications: UNUserNotificationCenterDelegate {
                     } else if action == UNNotificationDefaultActionIdentifier {
                         self.pendingWakeQuestionID = recordID
                     }
+                } else if isMissingAlarm, action == UNNotificationDefaultActionIdentifier {
+                    self.log("アラームの入れ忘れ確認がタップされた → アラーム一覧を開く")
+                    self.pendingShowAlarms = true
                 } else if let alarmID, action == UNNotificationDefaultActionIdentifier {
                     self.log("リマインドがタップされた → 録音画面を開く")
                     self.pendingRecordAlarmID = alarmID

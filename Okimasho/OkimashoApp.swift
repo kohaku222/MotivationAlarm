@@ -32,6 +32,8 @@ struct OkimashoApp: App {
     @State private var answeredRecord: WakeRecord? = nil
     /// 寝る前のリマインドから開いた録音画面のアラーム
     @State private var bedtimeRecordAlarm: Alarm? = nil
+    /// 下のタブ（0: アラーム、1: 設定）
+    @State private var selectedTab = 0
 
     init() {
         // 通知のタップ・ボタンを受け取れるよう、起動直後に登録する
@@ -42,11 +44,11 @@ struct OkimashoApp: App {
         WindowGroup {
             ZStack {
                 // 下のタブ: アラーム一覧と設定
-                TabView {
-                    Tab("アラーム", systemImage: "alarm.fill") {
+                TabView(selection: $selectedTab) {
+                    Tab("アラーム", systemImage: "alarm.fill", value: 0) {
                         ContentView()
                     }
-                    Tab("設定", systemImage: "gearshape.fill") {
+                    Tab("設定", systemImage: "gearshape.fill", value: 1) {
                         SettingsView()
                     }
                 }
@@ -58,7 +60,8 @@ struct OkimashoApp: App {
                 if let alarm = alarmStorage.ringingAlarm {
                     AlarmRingingView(alarm: alarm) {
                         // アラームが正式に解除された時
-                        let hasVoice = alarm.hasVoiceRecording
+                        // 声が流れるのはコード付きのアラームだけ（コードなしは、アプリを開かずに止められて流せないため）
+                        let hasVoice = alarm.hasQRCode && alarm.hasVoiceRecording
                         let voiceURL = alarm.voiceRecordingURL
                         print("🔔 アラーム解除: hasVoice=\(hasVoice), voiceURL=\(voiceURL?.absoluteString ?? "nil")")
                         alarmStorage.dismissAlarm()
@@ -145,6 +148,12 @@ struct OkimashoApp: App {
                 ) { url in
                     alarmStorage.replaceVoice(id: alarm.id, with: url)
                 }
+            }
+            // 「明日のアラームが入っていません」をタップ → アラーム一覧へ
+            .onChange(of: reminders.pendingShowAlarms, initial: true) { _, show in
+                guard show else { return }
+                reminders.pendingShowAlarms = false
+                selectedTab = 0
             }
             .onChange(of: reminders.pendingRecordAlarmID, initial: true) { _, id in
                 guard let id else { return }

@@ -66,9 +66,11 @@ struct AlarmCardView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
-                    .background(alarm.hasVoiceRecording ? Color.blue : Color.gray.opacity(0.1))
-                    .foregroundColor(alarm.hasVoiceRecording ? .white : .primary)
+                    .background(voiceIsActive ? Color.blue : Color.gray.opacity(0.1))
+                    .foregroundColor(voiceIsActive ? .white : .primary)
                     .cornerRadius(10)
+                    // 声はコード付きのアラームだけ。コードがないうちは薄く見せ、タップで理由を案内する
+                    .opacity(alarm.hasQRCode ? 1 : 0.45)
                 }
 
                 // QRを登録ボタン
@@ -162,10 +164,15 @@ struct AlarmCardView: View {
         }
     }
 
+    /// 声が流れる状態か（コード付きで録音あり）
+    private var voiceIsActive: Bool {
+        alarm.hasQRCode && alarm.hasVoiceRecording
+    }
+
     /// QR・録音はどちらも任意。足りないものの使いみちを案内する
     private var hint: String? {
         if !alarm.hasQRCode {
-            return "QRコードかバーコード（洗剤や本など身近なものでOK）を登録すると、布団から出てスキャンしないと止まらなくなります"
+            return "QRコードかバーコード（洗剤や本など身近なものでOK）を登録すると、布団から出てスキャンしないと止まらなくなり、止めたあとに自分の声も流せます"
         } else if !alarm.hasVoiceRecording {
             return "声を録音すると、止めたあとに再生されます"
         }

@@ -32,6 +32,7 @@ struct ContentView: View {
     // QRコード管理用状態
     @State private var showQRCodeActionSheet = false     // QR設定済み時のアクションシート
     @State private var showDeleteQRConfirm = false       // QR削除確認
+    @State private var showVoiceNeedsCode = false        // コードなしで声をタップしたときの案内
 
     // 設定・起床前ロック
     @AppStorage(AppSettings.lockLeadMinutesKey) private var lockLeadMinutes = AppSettings.defaultLockLeadMinutes
@@ -126,7 +127,9 @@ struct ContentView: View {
                                     },
                                     onRecordVoice: {
                                         editingAlarmId = alarm.id
-                                        if alarm.hasVoiceRecording {
+                                        if !alarm.hasQRCode {
+                                            showVoiceNeedsCode = true          // 声はコード付きだけ → 案内
+                                        } else if alarm.hasVoiceRecording {
                                             showRecordedActionSheet = true   // 録音済み → 管理メニュー
                                         } else {
                                             showVoiceActionSheet = true      // 未録音 → 新規/選択
@@ -308,6 +311,22 @@ struct ContentView: View {
             }
         } message: {
             Text(deleteAlarmConfirmMessage)
+        }
+        // 声はコード付きのアラームだけ。コードを登録するよう案内する
+        .alert("声を流すにはコードが必要です", isPresented: $showVoiceNeedsCode) {
+            Button("コードを登録する") {
+                showQRScanner = true
+            }
+            if editingAlarmVoiceURL != nil {
+                Button("録音を外す", role: .destructive) {
+                    showDeleteVoiceConfirm = true
+                }
+            }
+            Button("キャンセル", role: .cancel) {
+                editingAlarmId = nil
+            }
+        } message: {
+            Text("QRコードかバーコードを登録したアラームだけ、止めたあとに自分の声が流れます。")
         }
         // QRコード設定済み時のアクションシート
         .confirmationDialog("QRコードの管理", isPresented: $showQRCodeActionSheet, titleVisibility: .visible) {
@@ -547,6 +566,7 @@ struct ContentView: View {
         showDeleteAlarmConfirm = false
         showQRCodeActionSheet = false
         showDeleteQRConfirm = false
+        showVoiceNeedsCode = false
         unlockingAlarm = nil
     }
 

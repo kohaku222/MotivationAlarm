@@ -262,7 +262,7 @@ final class OkimashoTests: XCTestCase {
     }
 
     private func plan(_ alarms: [Alarm], played: Set<String> = [], bedtime: Int = 23 * 60 + 30,
-                      now: Date) -> [(date: Date, alarm: Alarm)] {
+                      now: Date) -> [(date: Date, alarm: Alarm?)] {
         ReminderNotifications.plan(alarms: alarms, played: played, bedtimeMinutes: bedtime, now: now,
                                    nights: 3, calendar: calendar)
     }
@@ -272,7 +272,7 @@ final class OkimashoTests: XCTestCase {
         let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
         let result = plan([a], now: date(2026, 11, 30, 20, 0))
         XCTAssertEqual(result.first?.date, date(2026, 11, 30, 23, 0))
-        XCTAssertEqual(result.first?.alarm.id, a.id)
+        XCTAssertEqual(result.first?.alarm?.id, a.id)
         XCTAssertEqual(result.count, 3)
     }
 
@@ -291,16 +291,36 @@ final class OkimashoTests: XCTestCase {
         XCTAssertEqual(result.first?.date, date(2026, 11, 30, 23, 0))
     }
 
-    func testNoReminderWhenNoAlarmTheNextMorning() {
-        // 平日だけのアラーム。金曜の夜と土曜の夜は出さず、日曜の夜（月曜の朝のため）に出す
+    func testMissingAlarmReminderWhenNoAlarmTheNextMorning() {
+        // 平日だけのアラーム。金曜・土曜の夜は「明日のアラームが入っていない」、日曜の夜は声のリマインド
         let a = alarm(hour: 7, minute: 0, weekdays: Alarm.weekdaysOnly)
         let result = plan([a], now: date(2026, 12, 4, 20, 0))  // 金曜
-        XCTAssertEqual(result.first?.date, date(2026, 12, 6, 23, 0))
+        XCTAssertEqual(result.map(\.date), [date(2026, 12, 4, 23, 0), date(2026, 12, 5, 23, 0), date(2026, 12, 6, 23, 0)])
+        XCTAssertNil(result[0].alarm)
+        XCTAssertNil(result[1].alarm)
+        XCTAssertEqual(result[2].alarm?.id, a.id)
     }
 
-    func testNoReminderForDisabledAlarms() {
+    func testMissingAlarmReminderWhenAllAlarmsAreOff() {
         let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, isEnabled: false)
+        let result = plan([a], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.date, date(2026, 11, 30, 23, 0))
+        XCTAssertNotNil(result.first)
+        XCTAssertNil(result.first?.alarm)
+    }
+
+    func testNoReminderWhenOnlyAlarmsWithoutCode() {
+        // コードなしのアラームはふつうのアラーム（声は流れない）。入れ忘れでもないので知らせない
+        let a = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
         XCTAssertTrue(plan([a], now: date(2026, 11, 30, 20, 0)).isEmpty)
+    }
+
+    func testReminderSkipsAlarmWithoutCodeAndUsesCodeAlarm() {
+        // 6:00 はコードなし、7:00 はコード付き → 7:00 のアラームに声を勧める
+        let plain = alarm(hour: 6, minute: 0, weekdays: Alarm.everyDay, qrCode: nil)
+        let coded = alarm(hour: 7, minute: 0, weekdays: Alarm.everyDay)
+        let result = plan([plain, coded], now: date(2026, 11, 30, 20, 0))
+        XCTAssertEqual(result.first?.alarm?.id, coded.id)
     }
 
     func testReminderAfterMidnightBedtime() {
