@@ -201,7 +201,9 @@ final class AppStoreScreenshots: XCTestCase {
 
     /// 夜: 朝の自分に向けて録音する画面
     func test7Recorder() {
-        launch(alarms: homeAlarms)
+        // 声はコード付きのアラームだけ（1.1〜）。コード付きで録音なしのアラームから開く
+        launch(alarms: [alarm(id: morningID, time: time(hour: 6, minute: 30), enabled: true, qr: "okimasho-sample-1",
+                              voice: false, label: "1限がある日", weekdays: [2, 3, 4, 5, 6])])
         app.buttons["声を録音"].firstMatch.tap()
         app.buttons["新規録音"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["モチベーションメッセージ"].waitForExistence(timeout: 5))
