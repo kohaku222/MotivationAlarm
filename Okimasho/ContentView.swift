@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import AVFoundation
 
 struct ContentView: View {
     @ObservedObject private var scheduler = AlarmScheduler.shared
@@ -572,8 +573,8 @@ struct ContentView: View {
 
     // MARK: - Actions
 
-    private func createAlarm(time: Date, weekdays: Set<Int>, label: String?) {
-        let newAlarm = Alarm(time: time, label: label, weekdays: weekdays)
+    private func createAlarm(time: Date, weekdays: Set<Int>, label: String?, sound: AlarmSound) {
+        let newAlarm = Alarm(time: time, label: label, weekdays: weekdays, sound: sound)
         alarmStorage.addAlarm(newAlarm)
         reschedule(id: newAlarm.id)
         showSetAlarm = false
@@ -632,13 +633,14 @@ struct ContentView: View {
     }
 
     /// 編集を保存する（iOS のアラームと同じく、編集したらオンにする）
-    private func updateAlarm(time: Date, weekdays: Set<Int>, label: String?) {
+    private func updateAlarm(time: Date, weekdays: Set<Int>, label: String?, sound: AlarmSound) {
         guard let id = editingAlarmId else { return }
         commitGuarded(id: id) {
             alarmStorage.updateAlarm(id: id) { alarm in
                 alarm.time = time
                 alarm.weekdays = weekdays
                 alarm.label = label
+                alarm.sound = sound
                 alarm.isEnabled = true
             }
             reschedule(id: id)
@@ -702,19 +704,21 @@ struct ContentView: View {
 struct AlarmEditorView: View {
     @Environment(\.dismiss) private var dismiss
     let title: String
-    var onSave: (Date, Set<Int>, String?) -> Void
+    var onSave: (Date, Set<Int>, String?, AlarmSound) -> Void
 
     @State private var time: Date
     @State private var weekdays: Set<Int>
     @State private var label: String
+    @State private var sound: AlarmSound
 
-    /// alarm が nil なら新規作成（今の時刻・毎日）
-    init(title: String, alarm: Alarm? = nil, onSave: @escaping (Date, Set<Int>, String?) -> Void) {
+    /// alarm が nil なら新規作成（今の時刻・毎日・いつもの音）
+    init(title: String, alarm: Alarm? = nil, onSave: @escaping (Date, Set<Int>, String?, AlarmSound) -> Void) {
         self.title = title
         self.onSave = onSave
         _time = State(initialValue: alarm?.time ?? Date())
         _weekdays = State(initialValue: alarm?.weekdays ?? Alarm.everyDay)
         _label = State(initialValue: alarm?.label ?? "")
+        _sound = State(initialValue: alarm?.sound ?? .standard)
     }
 
     var body: some View {
@@ -751,6 +755,14 @@ struct AlarmEditorView: View {
                 }
 
                 Section {
+                    NavigationLink {
+                        AlarmSoundPickerView(selection: $sound)
+                    } label: {
+                        LabeledContent("アラーム音", value: sound.label)
+                    }
+                }
+
+                Section {
                     TextField("例: 1限がある日", text: $label)
                 } header: {
                     Text("ラベル（任意）")
@@ -765,7 +777,7 @@ struct AlarmEditorView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
                         let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
-                        onSave(time, weekdays, trimmed.isEmpty ? nil : trimmed)
+                        onSave(time, weekdays, trimmed.isEmpty ? nil : trimmed, sound)
                     }
                     .fontWeight(.semibold)
                 }
@@ -794,6 +806,76 @@ struct AlarmEditorView: View {
             .buttonStyle(.bordered)
             .controlSize(.small)
             .tint(weekdays == days ? .blue : .gray)
+    }
+}
+
+// MARK: - アラーム音の選択
+
+/// アラーム音を選ぶ。タップすると選んで試聴する（もう一度タップで止める）
+struct AlarmSoundPickerView: View {
+    @Binding var selection: AlarmSound
+    @State private var player: AVAudioPlayer?
+    @State private var playing: AlarmSound?
+
+    var body: some View {
+        List(AlarmSound.allCases) { sound in
+            Button {
+                selection = sound
+                togglePreview(sound)
+            } label: {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(sound.label).foregroundColor(.primary)
+                        if let detail = sound.detail {
+                            Text(detail).font(.caption).foregroundColor(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if playing == sound {
+                        Image(systemName: "speaker.wave.2.fill").foregroundColor(.blue)
+                    }
+                    if selection == sound {
+                        Image(systemName: "checkmark").foregroundColor(.blue).fontWeight(.semibold)
+                    }
+                }
+            }
+        }
+        .navigationTitle("アラーム音")
+        .navigationBarTitleDisplayMode(.inline)
+        .onDisappear { stopPreview() }
+    }
+
+    private func togglePreview(_ sound: AlarmSound) {
+        if playing == sound {
+            stopPreview()
+            return
+        }
+        stopPreview()
+        guard let url = sound.url else {
+            print("⚠️ [AlarmSound] 音のファイルがありません: \(sound.fileName)")
+            return
+        }
+        do {
+            // マナーモードでも試聴できるようにする
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
+            let newPlayer = try AVAudioPlayer(contentsOf: url)
+            newPlayer.play()
+            player = newPlayer
+            playing = sound
+            print("🔈 [AlarmSound] 試聴: \(sound.fileName)")
+        } catch {
+            print("⚠️ [AlarmSound] 試聴できませんでした: \(error.localizedDescription)")
+        }
+    }
+
+    private func stopPreview() {
+        guard let current = player else { return }
+        current.stop()
+        player = nil
+        playing = nil
+        // ほかのアプリの音（音楽など）を元に戻す
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 }
 

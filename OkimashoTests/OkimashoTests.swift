@@ -6,6 +6,7 @@
 //
 
 import XCTest
+import AVFoundation
 @testable import Okimasho
 
 final class OkimashoTests: XCTestCase {
@@ -398,5 +399,33 @@ final class OkimashoTests: XCTestCase {
         let reloaded = WakeRecordStorage(defaults: defaults)
         XCTAssertEqual(reloaded.records.first?.result, .overslept)
         XCTAssertEqual(reloaded.records.first?.alarmTime, a.timeString)
+    }
+
+    // MARK: - アラーム音
+
+    func testOldAlarmWithoutSoundUsesStandardSound() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","time":0,"isEnabled":true}"#
+        let alarm = try JSONDecoder().decode(Alarm.self, from: Data(json.utf8))
+        XCTAssertEqual(alarm.sound, .standard)
+    }
+
+    func testUnknownSoundFallsBackToStandard() throws {
+        let json = #"{"id":"\#(UUID().uuidString)","time":0,"isEnabled":true,"sound":"removed_sound"}"#
+        let alarm = try JSONDecoder().decode(Alarm.self, from: Data(json.utf8))
+        XCTAssertEqual(alarm.sound, .standard)
+    }
+
+    func testSoundIsSavedAndLoaded() throws {
+        let alarm = Alarm(time: Date(), sound: .turkish)
+        let decoded = try JSONDecoder().decode(Alarm.self, from: JSONEncoder().encode(alarm))
+        XCTAssertEqual(decoded.sound, .turkish)
+    }
+
+    func testEverySoundFileIsInTheAppAndUnder30Seconds() throws {
+        for sound in AlarmSound.allCases {
+            let url = try XCTUnwrap(sound.url, "\(sound.fileName) がアプリに入っていない")
+            let player = try AVAudioPlayer(contentsOf: url)
+            XCTAssertLessThan(player.duration, 30, "\(sound.fileName) は30秒未満にする")
+        }
     }
 }

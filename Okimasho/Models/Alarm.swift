@@ -16,6 +16,8 @@ struct Alarm: Identifiable, Codable {
     var label: String?
     /// 鳴らす曜日（Calendar の weekday: 1=日 〜 7=土）。空なら次の1回だけ鳴らす
     var weekdays: Set<Int> = Alarm.everyDay
+    /// 鳴らす音
+    var sound: AlarmSound = .standard
 
     static let everyDay: Set<Int> = Set(1...7)
     static let weekdaysOnly: Set<Int> = Set(2...6)
@@ -120,7 +122,7 @@ struct Alarm: Identifiable, Codable {
 
 extension Alarm {
     private enum CodingKeys: String, CodingKey {
-        case id, time, isEnabled, voiceRecordingURL, qrCode, label, weekdays
+        case id, time, isEnabled, voiceRecordingURL, qrCode, label, weekdays, sound
     }
 
     /// 曜日を追加する前に保存されたアラームは「毎日」として読む
@@ -140,5 +142,44 @@ extension Alarm {
         // 範囲外の値は捨てる（壊れたデータで曜日の変換が落ちないように）
         weekdays = (try container.decodeIfPresent(Set<Int>.self, forKey: .weekdays) ?? Self.everyDay)
             .filter { (1...7).contains($0) }
+        // 音を選べるようにする前のアラームや、知らない音は「いつもの音」
+        sound = (try? container.decodeIfPresent(AlarmSound.self, forKey: .sound)) ?? .standard
+    }
+}
+
+// MARK: - アラーム音
+
+/// アプリに入っている音（scripts/sounds/make_alarm_sounds.py で合成。いつもの音は自作）。
+/// AlarmKit で確実に鳴らすため、どれもアプリ本体に入れ、30秒未満にしてある
+enum AlarmSound: String, Codable, CaseIterable, Identifiable {
+    case standard = "alarm"
+    case morning = "alarm_morning"
+    case turkish = "alarm_turkish"
+    case chime = "alarm_chime"
+    case bell = "alarm_bell"
+
+    var id: String { rawValue }
+
+    /// AlarmKit に渡すファイル名
+    var fileName: String { rawValue + ".caf" }
+
+    var url: URL? { Bundle.main.url(forResource: rawValue, withExtension: "caf") }
+
+    var label: String {
+        switch self {
+        case .standard: return "いつもの音"
+        case .morning: return "朝（グリーグ）"
+        case .turkish: return "トルコ行進曲（モーツァルト）"
+        case .chime: return "やさしいチャイム"
+        case .bell: return "目覚まし時計のベル"
+        }
+    }
+
+    var detail: String? {
+        switch self {
+        case .chime: return "だんだん大きくなります"
+        case .bell: return "強めの音で、しっかり起こします"
+        default: return nil
+        }
     }
 }
