@@ -68,6 +68,29 @@ struct SettingsView: View {
     @ObservedObject private var alarmStorage = AlarmStorage.shared
     @AppStorage(AppSettings.lockLeadMinutesKey) private var lockLeadMinutes = AppSettings.defaultLockLeadMinutes
     @AppStorage(AppSettings.graceSecondsKey) private var graceSeconds = AppSettings.defaultGraceSeconds
+    @AppStorage(ReminderNotifications.enabledKey) private var reminderEnabled = false
+    @AppStorage(ReminderNotifications.bedtimeKey) private var bedtimeMinutes = ReminderNotifications.defaultBedtimeMinutes
+    @ObservedObject private var reminders = ReminderNotifications.shared
+
+    /// オンにするときは通知の許可を求め、許可されなければオフのまま
+    private func setReminderEnabled(_ isOn: Bool) {
+        Task {
+            reminderEnabled = isOn ? await reminders.requestAuthorization() : false
+            await reminders.refresh()
+        }
+    }
+
+    /// 寝る時刻（0時からの分）を時刻の選択に合わせる
+    private var bedtimeBinding: Binding<Date> {
+        Binding(
+            get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(TimeInterval(bedtimeMinutes * 60)) },
+            set: { date in
+                let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+                bedtimeMinutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+                Task { await reminders.refresh() }
+            }
+        )
+    }
 
     /// 起床前ロック中のアラームがあるか。あれば設定を変えられない（ロックを外す抜け道になるため）
     private func isLocked(at now: Date = Date()) -> Bool {
@@ -127,6 +150,36 @@ struct SettingsView: View {
                     Text("コードで解除せずにアラームを止めたとき、もう一度鳴るまでの時間です。コードを読み取っている間に音を止めておく時間も同じです。長くするほど、コードを遠くに置けます。")
                 }
                 .disabled(isLocked)
+
+                // 起床前ロックとは関係ない（抜け道にならない）ので、ロック中も変えられる
+                Section {
+                    Toggle("寝る前に知らせる", isOn: Binding(
+                        get: { reminderEnabled },
+                        set: { setReminderEnabled($0) }
+                    ))
+                    if reminderEnabled {
+                        DatePicker("寝る時刻", selection: bedtimeBinding, displayedComponents: .hourAndMinute)
+                    }
+                    if reminders.isDenied {
+                        Button("通知を許可する（設定アプリ）") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) {
+                                UIApplication.shared.open(url)
+                            }
+                        }
+                    }
+                } header: {
+                    Label("寝る前の録音リマインド", systemImage: "moon.fill")
+                } footer: {
+                    Text("寝る時刻の30分前に、明日の朝の自分へ声を残すようお知らせします。次のアラームの声をもう聞いたことがある夜だけ届きます。")
+                }
+
+                Section {
+                    NavigationLink {
+                        WakeRecordListView()
+                    } label: {
+                        Label("起床の記録", systemImage: "list.bullet.clipboard")
+                    }
+                }
 
                 Section {
                     Button {

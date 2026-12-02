@@ -185,6 +185,7 @@ struct ContentView: View {
                 // 録音があれば先に流し、聞き終えてから元の操作に進む
                 print("🔓 起床前ロック解除 → 録音を再生: \(url.lastPathComponent)")
                 unlockPlaybackURL = url
+                ReminderNotifications.shared.markPlayed(url)
             } else {
                 if didUnlock {
                     pendingLockedAction?()

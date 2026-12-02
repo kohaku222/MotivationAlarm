@@ -13,6 +13,13 @@ struct SetupGuideView: View {
 
     @State private var currentStep = 0
     @ObservedObject private var scheduler = AlarmScheduler.shared
+    @ObservedObject private var reminders = ReminderNotifications.shared
+    @AppStorage(ReminderNotifications.enabledKey) private var reminderEnabled = false
+    @State private var bedtime = Calendar.current.startOfDay(for: Date())
+        .addingTimeInterval(TimeInterval(ReminderNotifications.bedtimeMinutes * 60))
+
+    /// 最後のステップの番号
+    private let lastStep = 3
 
     var body: some View {
         VStack(spacing: 0) {
@@ -36,16 +43,20 @@ struct SetupGuideView: View {
                 permissionStep
                     .tag(1)
 
-                // ステップ3: 完了
-                completeStep
+                // ステップ3: 寝る時刻（寝る前の録音リマインド）
+                bedtimeStep
                     .tag(2)
+
+                // ステップ4: 完了
+                completeStep
+                    .tag(3)
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .indexViewStyle(.page(backgroundDisplayMode: .always))
 
             // 次へボタン
             Button(action: nextStep) {
-                Text(currentStep == 2 ? "はじめる" : "次へ")
+                Text(currentStep == lastStep ? "はじめる" : "次へ")
                     .font(.headline)
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
@@ -144,7 +155,65 @@ struct SetupGuideView: View {
         }
     }
 
-    // MARK: - ステップ3: 完了
+    // MARK: - ステップ3: 寝る時刻
+
+    private var bedtimeStep: some View {
+        VStack(spacing: 20) {
+            Spacer()
+
+            Image(systemName: "moon.stars.fill")
+                .font(.system(size: 60))
+                .foregroundColor(.indigo)
+
+            Text("いつも寝る時刻は？")
+                .font(.title)
+                .fontWeight(.bold)
+
+            Text("寝る30分前に、明日の朝の自分へ\n声を残すようお知らせします。\n毎晩新しい声のほうが、目が覚めます")
+                .font(.body)
+                .foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+
+            DatePicker("寝る時刻", selection: $bedtime, displayedComponents: .hourAndMinute)
+                .labelsHidden()
+                .datePickerStyle(.wheel)
+                .frame(maxHeight: 150)
+                .clipped()
+
+            if reminderEnabled {
+                Label("お知らせします", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .foregroundColor(.green)
+            } else {
+                Button(action: enableReminder) {
+                    HStack {
+                        Image(systemName: "bell")
+                        Text("寝る前に知らせてもらう")
+                    }
+                    .font(.headline)
+                    .foregroundColor(.blue)
+                    .padding()
+                    .frame(maxWidth: .infinity)
+                    .background(Color.blue.opacity(0.1))
+                    .cornerRadius(12)
+                }
+                .padding(.horizontal, 40)
+            }
+
+            Text("あとから設定タブで変えられます")
+                .font(.caption)
+                .foregroundColor(.secondary)
+
+            Spacer()
+        }
+        .onChange(of: bedtime) { _, date in
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+            UserDefaults.standard.set((parts.hour ?? 0) * 60 + (parts.minute ?? 0), forKey: ReminderNotifications.bedtimeKey)
+            Task { await reminders.refresh() }
+        }
+    }
+
+    // MARK: - ステップ4: 完了
 
     private var completeStep: some View {
         VStack(spacing: 30) {
@@ -173,12 +242,19 @@ struct SetupGuideView: View {
     // MARK: - Actions
 
     private func nextStep() {
-        if currentStep < 2 {
+        if currentStep < lastStep {
             withAnimation {
                 currentStep += 1
             }
         } else {
             completeSetup()
+        }
+    }
+
+    private func enableReminder() {
+        Task {
+            reminderEnabled = await reminders.requestAuthorization()
+            await reminders.refresh()
         }
     }
 
